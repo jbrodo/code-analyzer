@@ -351,3 +351,22 @@ Il 2026-11-27 una revisione dell'interfaccia con due valutazioni indipendenti (d
 **Terzo pilota:** `golden-set/pilota-3.sample.json`, 30 voci nuove, seme `pilota-3`; nessun punto in comune con i primi due; il codice di tutte si carica. Non annotato.
 
 **Campionamento:** il bacino dipende dal seme (ADR-0034, «Pagina corretta e terzo pilota»). Da correggere prima di estrarre la calibrazione.
+
+## V-F3.15 — Bacino senza seme
+
+Il 2026-11-28 il campionamento è stato corretto (ADR-0034, «Bacino senza seme»). Sui 30 report del corpus, con tetto 20:
+
+| Misura | Punti |
+| --- | --- |
+| Bacino senza punti usati | 762 |
+| Già usati nei tre pilota | 90 |
+| Rimasti | 674 |
+
+- I 674 vengono da 15 repository, 474 dai primi cinque.
+- Pilota e rimasti insieme: nessun punto ripetuto e al massimo 20 per repository e regola.
+- Invertendo l'ordine dei report i rimasti non cambiano.
+- 14 dei 90 punti usati sono fuori dal bacino a ordine fisso, e uno dei rimasti non ne farebbe parte senza i pilota: effetto atteso dei campioni estratti con la versione precedente.
+
+**Test:** indipendenza del bacino dal seme, tetto su estrazioni successive, punto usato fuori dall'ordine fisso, comando che esclude i campioni esistenti senza opzioni, tetto sulla somma dei campioni nel repository.
+
+**Report:** una copia è in `~/golden-material/report-corpus/`, fuori dal repository; prima stavano solo in una cartella temporanea. La misura vale per quei report.

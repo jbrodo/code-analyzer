@@ -31,8 +31,11 @@ Servono i report delle scansioni dei repository di `corpus.json`, ai commit indi
 
 ```
 uv run python scripts/golden/sample.py --reports CARTELLA --set calibrazione --size 100 \
-    --seed calibrazione-1 --exclude golden-set/pilota.sample.json
+    --seed calibrazione-1
 ```
 
-Il comando non sovrascrive un campione esistente.
-Il secondo pilota (`pilota-2`, ADR-0034) è stato estratto con lo stesso seme del suo nome, escluso il primo; si annota con `--set pilota-2`. A parità di report, filtri, seme ed esclusioni il risultato è identico. Il pilota è stato estratto con `--set pilota --size 30 --seed pilota-1`.
+Il comando legge da sé tutti i campioni già in questa cartella: i loro punti non si ripetono e occupano posto nel tetto. Non sovrascrive un campione esistente.
+
+Il bacino dipende da report, filtri e campioni esistenti; il seme decide solo l'estrazione (ADR-0034, «Bacino senza seme»). **I tre pilota sono stati estratti con la versione precedente del comando**, e quella attuale non li riproduce.
+
+Con quella versione (`scripts/golden/sample.py` al commit `6b39ba2`), `pilota`, `pilota-2` e `pilota-3` sono stati estratti con i semi `pilota-1`, `pilota-2` e `pilota-3`, escludendo ogni volta i precedenti. A parità di report, filtri, seme ed esclusioni il suo risultato è identico.
