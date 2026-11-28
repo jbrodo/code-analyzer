@@ -106,3 +106,21 @@ Nessun controllo riconosce ogni segreto.
 
 - Un segreto in una forma non prevista passa. Restano fuori anche i contenuti introdotti solo nella risoluzione di un merge, che la lettura della storia con le opzioni di gitleaks non mostra (dal comportamento di git, non provato qui), e le regole che la configurazione predefinita di gitleaks salta per percorso o parola.
 - In un clone senza storia completa gitleaks vede meno: l'avviso del report resta valido.
+
+## Emendamento del 2026-11-28: i file del commit, ricavati nel container
+
+L'utente ha scelto di ricavare i file dal commit dentro un container (e non di copiare la cartella analizzata). **Dettagli qui sotto approvati dall'utente il 2026-11-28.** La rimozione della regola 4 applica la condizione fissata il 2026-11-27: prove con gitleaks vero su rinomina semplice e riuso del vecchio nome (`doc/verifiche/fase-3.md`, V-F3.16).
+
+- **Richiesta.** Il nucleo passa al plugin gitleaks la configurazione `{"mode": "commit-files"}` (`inputs.config: optional`). È un'esecuzione a sé: la scansione ordinaria non la passa e i risultati **non diventano finding** del report.
+- **Nel container.** Dalla git dir ombra (ADR-0012) si ricavano i file di `HEAD` con `cat-file`, quindi senza attributi né filtri; le sostituzioni di `refs/replace` sono spente e l'identificativo di ogni oggetto è ricalcolato. Poi `gitleaks dir`. Il computer non esegue git e dal container non esce codice.
+- **Risposta** (contratto `commit-files`): il commit, un digest per ogni file regolare controllato e, come risultati SARIF, i percorsi con segreti.
+- **Percorsi saltati.** La configurazione predefinita di gitleaks salta per intero alcuni percorsi (per esempio `node_modules/`, le librerie di un virtualenv, certe cartelle `vendor/`). Quei file **non entrano nell'elenco**, quindi non danno evidenza. Senza questo, un file con un segreto spostato lì risultava controllato (riprodotto, V-F3.16). L'elenco dei percorsi si legge dalla configurazione fissata nell'immagine; se non si interpreta, il plugin fallisce.
+- **Evidenza.** Servono entrambe le ricerche; il commit letto dal plugin è quello del report; il file non ha segreti per nessuna delle due; il digest dei byte letti è quello dell'elenco. Collegamenti simbolici, sottomoduli, file non registrati o modificati non danno codice.
+- **La regola 4 è tolta.** Un segreto segnalato in un percorso scomparso non blocca più tutto il repository. Per i file che gitleaks controlla, la seconda ricerca trova il contenuto dove sta; per quelli che non controlla non c'è evidenza.
+
+**Costo e limiti.**
+- Sui 15 repository Python del corpus l'esecuzione riesce nei limiti del manifest. Il caso peggiore è di 186 s su un limite di 300 (django-DefectDojo): su macchine più lente o repository più grandi può scadere, e allora non c'è evidenza.
+- Il ripiego è sempre «niente codice»: anche un oggetto mancante (clone parziale), un percorso non ammesso o `.gitleaksignore` nel commit.
+- Restano i limiti di riconoscimento di gitleaks. Le esclusioni per percorso **delle singole regole** non sono riportate nell'elenco, e come gitleaks tratti i file che ritiene binari non è verificato.
+- Un segreto tolto da un file, che la storia segnala in quel percorso, continua a bloccare quel file.
+- **Non è ancora collegato a un comando:** `ca_plugins.commit_files.scan_commit_files` lo chiamerà DE-04, che deve usare l'immagine ricostruita. Un'immagine precedente ignora la richiesta e la sua uscita è rifiutata.

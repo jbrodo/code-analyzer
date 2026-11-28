@@ -10,9 +10,11 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import stat
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -80,7 +82,7 @@ def test_manifest_valid_for_schema_and_model() -> None:
     schema = json.loads((ROOT / "schemas" / "plugin-manifest.schema.json").read_text())
     Draft202012Validator(schema).validate(MANIFEST)
     model = PluginManifest.model_validate(MANIFEST)
-    assert (model.name, model.network, model.inputs.config) == ("gitleaks", "none", "none")
+    assert (model.name, model.network, model.inputs.config) == ("gitleaks", "none", "optional")
     assert model.outputs.sarif == "/out/results.sarif" and model.languages == []
     assert [c.value for c in model.categories] == ["secret"]
 
@@ -102,8 +104,9 @@ def test_manifest_limits_are_documented_and_cover_the_measurements() -> None:
 # --- fixture registrate ---------------------------------------------------------------------
 
 
-def test_recorded_outputs_cover_the_history_fixture_and_the_two_plain_ones() -> None:
+def test_recorded_outputs_cover_the_history_fixture_the_two_plain_ones_and_the_commit() -> None:
     assert [p.name for p in OUTPUTS] == [
+        "gitleaks.commit-files.sarif",
         "gitleaks.js-ts-app.sarif",
         "gitleaks.python-app.sarif",
         "gitleaks.secrets-history.sarif",
@@ -213,9 +216,17 @@ def test_adapt_rejects_what_it_cannot_make_conforming(raw: bytes) -> None:
 # --- git ombra ---------------------------------------------------------------------------------
 
 
-def git(*args: str, cwd: Path) -> None:
+def git(*args: str, cwd: Path) -> str:
     env = {"PATH": os.environ["PATH"], "HOME": str(cwd), "GIT_CONFIG_GLOBAL": os.devnull}
-    subprocess.run(["git", *args], cwd=cwd, env=env, check=True, capture_output=True)  # noqa: S603, S607
+    done = subprocess.run(  # noqa: S603
+        ["git", *args],
+        cwd=cwd,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,  # noqa: S607
+    )
+    return done.stdout.strip()
 
 
 @pytest.fixture
@@ -340,17 +351,22 @@ def write_report(document: bytes, log: str = "", exit_code: int = 0) -> str:
     return f"{loop}\n{save}\necho '{log}' >&2\nexit {exit_code}"
 
 
-def run_adapter(tmp_path: Path, body: str, workspace: Path) -> tuple[int, Path]:
+def run_adapter(
+    tmp_path: Path, body: str, workspace: Path, config_file: Path | None = None
+) -> tuple[int, Path]:
     out = tmp_path / "results.sarif"
     work = tmp_path / "tmp"
     work.mkdir(exist_ok=True)
     code = adapter.run(
         gitleaks=fake_gitleaks(tmp_path, body),
         git="git",
-        config="/opt/ca-plugin/gitleaks.toml",
+        config="/opt/ca-plugin/gitleaks.toml"
+        if config_file is None
+        else str(tool_config(tmp_path)),
         workspace=str(workspace),
         out_file=str(out),
         tmp_dir=str(work),
+        config_file=str(config_file or tmp_path / "nessuna-configurazione.json"),
     )
     return code, out
 
@@ -464,6 +480,160 @@ def test_run_never_leaks_stderr_or_stdout(
     body = "echo token=abc; " + write_report(raw_sarif(raw_result()), "INF token=abc", 1)
     run_adapter(tmp_path, body, repo)
     assert capfd.readouterr() == ("", "")
+
+
+# --- adattatore: file del commit (ADR-0036) ------------------------------------------------------
+
+
+def tool_config(tmp_path: Path, text: str | None = None) -> Path:
+    path = tmp_path / "gitleaks.toml"
+    path.write_text(text or "[allowlist]\npaths = ['''(?:^|/)node_modules(?:/.*)?$''']\n")
+    return path
+
+
+def export(repo: Path, tmp_path: Path) -> tuple[str, dict[str, str], Path]:
+    shadow, _ = shadow_of(repo, tmp_path)
+    tree = tmp_path / "tree"
+    skipped = adapter.skipped_paths(str(tool_config(tmp_path)))
+    commit, digests = adapter.export_commit("git", shadow, tree, str(tmp_path), skipped)
+    return commit, digests, tree
+
+
+def sha256(data: bytes) -> str:
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+def commit_everything(repo: Path) -> None:
+    identity = ["-c", "user.name=a", "-c", "user.email=a@x.invalid"]
+    git("add", "-A", cwd=repo)
+    git(*identity, "commit", "-qm", "altro", "--no-verify", cwd=repo)
+
+
+def test_export_writes_the_committed_bytes_and_lists_only_regular_files(
+    repo: Path, tmp_path: Path
+) -> None:
+    (repo / ".gitattributes").write_text("*.bin export-ignore export-subst eol=crlf\n")
+    (repo / "sotto/cartella").mkdir(parents=True)
+    (repo / "sotto/cartella/dati e è.bin").write_bytes(b"uno\n$Format:%H$\n")
+    (repo / "fuori").symlink_to("/etc/passwd")
+    commit_everything(repo)
+    (repo / "f").write_text("modifica non registrata\n")
+    (repo / "nuovo").write_text("mai registrato\n")
+    commit, digests, tree = export(repo, tmp_path)
+    assert commit == git("rev-parse", "HEAD", cwd=repo)
+    odd = "sotto/cartella/dati%20e%20%C3%A8.bin"
+    assert set(digests) == {"f", ".gitattributes", odd}
+    assert (tree / "sotto/cartella/dati e è.bin").read_bytes() == b"uno\n$Format:%H$\n"
+    assert digests["f"] == sha256(b"x\n") and (tree / "f").read_bytes() == b"x\n"
+    assert not (tree / "nuovo").exists()
+    link = tree / "fuori"
+    assert not link.is_symlink() and link.read_text() == "/etc/passwd"
+    assert not [p for p in tree.rglob("*") if p.is_symlink()]
+
+
+def test_export_ignores_replace_refs(repo: Path, tmp_path: Path) -> None:
+    original = git("rev-parse", "HEAD:f", cwd=repo)
+    (tmp_path / "altro").write_text("sostituto\n")
+    other = git("hash-object", "-w", str(tmp_path / "altro"), cwd=repo)
+    git("replace", original, other, cwd=repo)
+    assert git("cat-file", "blob", original, cwd=repo) == "sostituto"  # controllo positivo
+    _, _, tree = export(repo, tmp_path)
+    assert (tree / "f").read_text() == "x\n"
+
+
+def test_export_refuses_an_object_stored_under_another_id(repo: Path, tmp_path: Path) -> None:
+    oid = git("rev-parse", "HEAD:f", cwd=repo)
+    stored = repo / ".git/objects" / oid[:2] / oid[2:]
+    stored.chmod(0o644)
+    stored.write_bytes(zlib.compress(b"blob 2\x00y\n"))
+    shadow, _ = shadow_of(repo, tmp_path)
+    with pytest.raises(adapter.UnsupportedRepo):
+        adapter.export_commit("git", shadow, tmp_path / "tree", str(tmp_path), [])
+
+
+@pytest.mark.parametrize(
+    "path",
+    [b"../fuori", b"a/../../fuori", b"/assoluto", b"a//b", b"./a", b".git/config", b"a/.GIT"],
+)
+def test_a_tree_path_that_leaves_the_folder_or_names_git_is_refused(path: bytes) -> None:
+    listing = b"100644 blob " + b"a" * 40 + b"\t" + path + b"\x00"
+    with pytest.raises(adapter.UnsupportedRepo):
+        adapter._tree_entries(listing)
+
+
+def test_submodules_are_not_files_of_the_commit() -> None:
+    listing = b"160000 commit " + b"a" * 40 + b"\tvendor/x\x00"
+    assert adapter._tree_entries(listing) == []
+
+
+def request_file(tmp_path: Path, text: str = '{"mode": "commit-files"}') -> Path:
+    path = tmp_path / "config.json"
+    path.write_text(text)
+    return path
+
+
+def test_run_commit_files_scans_the_exported_tree_and_says_what_it_read(
+    repo: Path, tmp_path: Path
+) -> None:
+    args = tmp_path / "args"
+    code, out = run_adapter(
+        tmp_path, f'echo "$@" > {args}\n' + write_report(raw_sarif()), repo, request_file(tmp_path)
+    )
+    assert code == 0
+    assert args.read_text().split()[:2] == ["dir", str(tmp_path / "tmp/gitleaks-work/tree")]
+    (run,) = json.loads(out.read_text())["runs"]
+    assert run["properties"]["ca_commit_files"] == {
+        "version": 1,
+        "commit": git("rev-parse", "HEAD", cwd=repo),
+        "files": {"f": sha256(b"x\n")},
+    }
+    assert "invocations" not in run
+
+
+def test_a_path_that_gitleaks_skips_is_not_listed_as_checked(repo: Path, tmp_path: Path) -> None:
+    (repo / "node_modules/p").mkdir(parents=True)
+    (repo / "node_modules/p/x.py").write_text("y\n")
+    git("add", "-f", "node_modules", cwd=repo)
+    commit_everything(repo)
+    _, digests, tree = export(repo, tmp_path)
+    assert set(digests) == {"f"} and (tree / "node_modules/p/x.py").exists()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "non toml [",
+        "title = 'x'\n",
+        "[allowlist]\nregexes = ['x']\n",
+        "[allowlist]\npaths = ['(']\n",
+    ],
+)
+def test_an_unreadable_list_of_skipped_paths_is_an_error(tmp_path: Path, text: str) -> None:
+    with pytest.raises(ValueError):
+        adapter.skipped_paths(str(tool_config(tmp_path, text)))
+
+
+@pytest.mark.parametrize("text", ["", "{}", '{"mode": "dir"}', '{"mode": "commit-files", "x": 1}'])
+def test_run_an_unknown_request_fails_instead_of_scanning_something_else(
+    repo: Path, tmp_path: Path, text: str
+) -> None:
+    code, out = run_adapter(tmp_path, "exit 0", repo, request_file(tmp_path, text))
+    assert code == 7 and not out.exists()
+
+
+@pytest.mark.parametrize("broken", ["senza-git", "gitleaksignore", "senza-commit"])
+def test_run_commit_files_fails_when_the_commit_cannot_be_scanned(
+    repo: Path, tmp_path: Path, broken: str
+) -> None:
+    if broken == "gitleaksignore":
+        (repo / ".gitleaksignore").write_text("x\n")
+        commit_everything(repo)
+    elif broken == "senza-commit":
+        (repo / ".git/HEAD").write_text("ref: refs/heads/vuoto\n")
+    else:
+        shutil.rmtree(repo / ".git")
+    code, out = run_adapter(tmp_path, "exit 0", repo, request_file(tmp_path))
+    assert code == 6 and not out.exists()
 
 
 def test_adapter_does_not_import_ca_core() -> None:

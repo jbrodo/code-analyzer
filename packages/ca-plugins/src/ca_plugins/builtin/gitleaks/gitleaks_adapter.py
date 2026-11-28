@@ -19,9 +19,20 @@ In `/out` esce un SARIF che contiene per ogni risultato `ruleId`, regione, `uri`
 `message` oscurato del modello di K-10 (`<regola> has detected secret for file <uri>[ at commit
 <sha>].`) e `secret_sha256`. Mai `snippet`, `email`, `author`, `date`, `commitMessage`.
 
+Con la configurazione del nucleo `{"mode": "commit-files"}` (ADR-0036, emendamento) non si legge
+la storia: dalla git dir ombra si ricavano in `/tmp` i file di `HEAD`, byte per byte (`cat-file`,
+quindi senza attributi ne' filtri), con le sostituzioni di `refs/replace` spente e l'identificativo
+di ogni oggetto ricalcolato, e si analizzano con `gitleaks dir`. Il SARIF porta in
+`runs[0].properties.ca_commit_files` il commit e il digest di ogni file regolare analizzato
+(contratto `commit-files`). La configurazione predefinita di gitleaks salta alcuni percorsi (per
+esempio `node_modules/` o le librerie di un virtualenv): quei file non entrano nell'elenco, perche'
+nessuno li ha controllati. Un collegamento simbolico si analizza come file con il testo del
+collegamento e non entra nell'elenco; i sottomoduli non fanno parte del commit.
+
 Uscite: 0 ok; 3 gitleaks fallito, senza output o con un errore `[git]` o `dubious ownership` nel
 log; 5 SARIF non conforme; 6 `.git` non ammesso (non e' una directory, `HEAD`, `config` o formato
-non ammessi) oppure `.gitleaksignore` nella radice senza `.git`.
+non ammessi), `.gitleaksignore` nella radice scansionata senza storia, oppure, per i file del
+commit, `.git` assente o commit che non si ricostruisce; 7 configurazione non riconosciuta.
 """
 
 import hashlib
@@ -31,6 +42,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -40,8 +52,10 @@ GIT = "/usr/bin/git"
 CONFIG = "/opt/ca-plugin/gitleaks.toml"
 WORKSPACE = "/workspace"
 OUT_FILE = "/out/results.sarif"
+CONFIG_FILE = "/inputs/config.json"
+COMMIT_FILES = {"mode": "commit-files"}
 TMP_DIR = "/tmp"  # noqa: S108 - tmpfs del profilo
-EXIT_TOOL, EXIT_INVALID, EXIT_REPO = 3, 5, 6
+EXIT_TOOL, EXIT_INVALID, EXIT_REPO, EXIT_CONFIG = 3, 5, 6, 7
 SHALLOW_NOTE = "shallow clone: history coverage is reduced"
 NO_HISTORY_NOTE = "no git history: only the files of the workspace were scanned"
 # Il nucleo ne fa avvisi del report: `plugin-<id>` (K-19).
@@ -49,6 +63,7 @@ NOTE_IDS = {SHALLOW_NOTE: "history-coverage-reduced", NO_HISTORY_NOTE: "no-git-h
 
 _HEAD = re.compile(r"(?:ref: refs/[A-Za-z0-9._/-]{1,200}|[0-9a-f]{40}|[0-9a-f]{64})\n?")
 _COMMIT = re.compile(r"[0-9a-f]{7,64}")
+_OID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 _GIT_ERROR = re.compile(r"\b(?:ERR|FTL)\b.*\[git\]|\[git\].*\b(?:ERR|FTL)\b|dubious ownership")
 _ALLOWED = {
     "core.repositoryformatversion": {"0", "1"},
@@ -142,6 +157,125 @@ def build_shadow(git: str, git_dir: Path, shadow: Path, tmp_dir: str) -> bool:
     return (git_dir / "shallow").exists()
 
 
+def _tree_entries(listing: bytes) -> list[tuple[bytes, str, list[bytes]]]:
+    """`ls-tree -r -z`: (modo, identificativo, componenti del percorso) dei soli blob."""
+    entries = []
+    for record in listing.split(b"\x00"):
+        if not record:
+            continue
+        header, _, path = record.partition(b"\t")
+        try:
+            mode, kind, oid = header.split()
+        except ValueError as exc:
+            raise UnsupportedRepo("albero illeggibile") from exc
+        if kind != b"blob":  # sottomodulo
+            continue
+        parts = path.split(b"/")
+        if any(p in (b"", b".", b"..") or p.lower() == b".git" for p in parts):
+            raise UnsupportedRepo("percorso non ammesso nel commit")
+        entries.append((mode, oid.decode("ascii"), parts))
+    return entries
+
+
+def _read_blob(batch: "subprocess.Popen[bytes]", oid: str) -> bytes:
+    """Un oggetto da `cat-file --batch`, verificato: chi scrive `.git` puo' mettere un contenuto
+    sotto l'identificativo di un altro."""
+    assert batch.stdin is not None and batch.stdout is not None
+    batch.stdin.write(oid.encode("ascii") + b"\n")
+    batch.stdin.flush()
+    header = batch.stdout.readline().split()
+    if len(header) != 3 or header[1] != b"blob":
+        raise UnsupportedRepo("oggetto mancante")
+    size = int(header[2])
+    data = batch.stdout.read(size)
+    if len(data) != size or batch.stdout.read(1) != b"\n":
+        raise UnsupportedRepo("oggetto troncato")
+    digest = hashlib.new("sha1" if len(oid) == 40 else "sha256", usedforsecurity=False)
+    digest.update(b"blob %d\x00" % size)
+    digest.update(data)
+    if digest.hexdigest() != oid:
+        raise UnsupportedRepo("contenuto diverso dal suo identificativo")
+    return data
+
+
+def skipped_paths(config: str) -> list["re.Pattern[str]"]:
+    """I percorsi che la configurazione di gitleaks salta per intero (lista globale). Se non si
+    trova o non si capisce, errore: un elenco vuoto farebbe passare per controllato ogni file."""
+    document = tomllib.loads(Path(config).read_text(encoding="utf-8"))
+    lists = [document.get("allowlist"), *document.get("allowlists", [])]
+    expressions = [e for entry in lists if entry for e in entry.get("paths", [])]
+    if not expressions:
+        raise ValueError("la configurazione non ha percorsi saltati riconoscibili")
+    try:
+        return [re.compile(expression) for expression in expressions]
+    except re.error as exc:
+        raise ValueError("percorso saltato non interpretabile") from exc
+
+
+def export_commit(
+    git: str, shadow: Path, dest: Path, tmp_dir: str, skipped: list["re.Pattern[str]"]
+) -> tuple[str, dict[str, str]]:
+    """Scrive in `dest` i file di `HEAD`. Restituisce il commit e, per i soli file regolari che
+    gitleaks controlla, `uri` -> digest dei byte scritti. Non crea mai collegamenti."""
+    env = {**_git_env(tmp_dir), "GIT_NO_REPLACE_OBJECTS": "1"}
+    base = [git, f"--git-dir={shadow}"]
+
+    def output(*arguments: str) -> bytes:
+        done = subprocess.run(  # noqa: S603 - argv a lista, binario fissato, nessuna shell
+            [*base, *arguments],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            env=env,
+            cwd=tmp_dir,
+            check=False,
+        )
+        if done.returncode != 0:
+            raise UnsupportedRepo("commit illeggibile")
+        return done.stdout
+
+    commit = output("rev-parse", "--verify", "HEAD^{commit}").decode("ascii").strip()
+    if not _OID.fullmatch(commit):
+        raise UnsupportedRepo("commit non riconosciuto")
+    entries = _tree_entries(output("ls-tree", "-r", "-z", "--full-tree", commit))
+    dest.mkdir(mode=0o700)
+    digests: dict[str, str] = {}
+    with subprocess.Popen(  # noqa: S603 - argv a lista, binario fissato, nessuna shell
+        [*base, "cat-file", "--batch"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        env=env,
+        cwd=tmp_dir,
+    ) as batch:
+        for mode, oid, parts in entries:
+            data = _read_blob(batch, oid)
+            relative = os.fsdecode(b"/".join(parts))
+            target = dest / relative
+            try:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with target.open("xb") as handle:  # mai due voci nello stesso file
+                    handle.write(data)
+            except (FileExistsError, NotADirectoryError, IsADirectoryError) as exc:
+                raise UnsupportedRepo("percorsi in conflitto nel commit") from exc
+            if mode in (b"100644", b"100755") and not any(p.search(relative) for p in skipped):
+                digests[_uri(relative)] = "sha256:" + hashlib.sha256(data).hexdigest()
+    return commit, digests
+
+
+def commit_files_requested(config_file: str) -> bool:
+    """Senza file, la ricerca ordinaria. Un file diverso da quello atteso non si ignora."""
+    path = Path(config_file)
+    if not os.path.lexists(path):
+        return False
+    try:
+        requested = json.loads(path.read_bytes()[:1024])
+    except (OSError, ValueError) as exc:
+        raise ValueError("configurazione illeggibile") from exc
+    if requested != COMMIT_FILES:
+        raise ValueError("configurazione non riconosciuta")
+    return True
+
+
 def _relative_uri(uri: Any, workspace: str) -> str:
     if not isinstance(uri, str) or not uri or "\x00" in uri:
         raise InvalidOutput("uri assente")
@@ -151,7 +285,12 @@ def _relative_uri(uri: Any, workspace: str) -> str:
     return path
 
 
-def adapt(raw: bytes, workspace: str = WORKSPACE, notes: tuple[str, ...] = ()) -> bytes:
+def adapt(
+    raw: bytes,
+    workspace: str = WORKSPACE,
+    notes: tuple[str, ...] = (),
+    properties: dict[str, Any] | None = None,
+) -> bytes:
     """SARIF grezzo di gitleaks (con i valori) -> SARIF oscurato del contratto."""
     try:
         document = json.loads(raw)
@@ -198,6 +337,8 @@ def adapt(raw: bytes, workspace: str = WORKSPACE, notes: tuple[str, ...] = ()) -
         "tool": {"driver": {"name": "gitleaks", "rules": rules}},
         "results": results,
     }
+    if properties:
+        run["properties"] = properties
     if notes:
         run["invocations"] = [
             {
@@ -221,17 +362,35 @@ def run(
     workspace: str = WORKSPACE,
     out_file: str = OUT_FILE,
     tmp_dir: str = TMP_DIR,
+    config_file: str = CONFIG_FILE,
 ) -> int:
     scratch = Path(tmp_dir, "gitleaks-work")
     raw_file, log_file = scratch / "raw.sarif", scratch / "log.txt"
     notes: tuple[str, ...] = ()
+    root, properties = workspace, None
+    try:
+        commit_files = commit_files_requested(config_file)
+    except ValueError:
+        return EXIT_CONFIG
     try:
         shutil.rmtree(scratch, ignore_errors=True)  # area nostra nel tmpfs: sempre da zero
         scratch.mkdir(mode=0o700)
         (scratch / "empty").mkdir()
         (scratch / "cwd").mkdir()
         git_dir = Path(workspace, ".git")
-        if os.path.lexists(git_dir):
+        if commit_files:
+            if not os.path.lexists(git_dir):
+                raise UnsupportedRepo("senza .git non c'e' un commit")
+            shadow, tree = scratch / "shadow", scratch / "tree"
+            build_shadow(git, git_dir, shadow, tmp_dir)
+            skipped = skipped_paths(config)
+            commit, digests = export_commit(git, shadow, tree, tmp_dir, skipped)
+            if os.path.lexists(tree / ".gitleaksignore"):
+                raise UnsupportedRepo(".gitleaksignore in modalita' dir")  # N-07
+            mode, target, root = "dir", str(tree), str(tree)
+            listed = {"version": 1, "commit": commit, "files": digests}
+            properties = {"ca_commit_files": listed}
+        elif os.path.lexists(git_dir):
             shadow = scratch / "shadow"
             shallow = build_shadow(git, git_dir, shadow, tmp_dir)
             mode, target = "git", str(shadow)
@@ -242,7 +401,7 @@ def run(
             mode, target, notes = "dir", workspace, (NO_HISTORY_NOTE,)
     except UnsupportedRepo:
         return EXIT_REPO
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, ValueError, subprocess.SubprocessError):
         return EXIT_TOOL
     argv = [
         gitleaks, mode, target, "--config", config,
@@ -270,7 +429,7 @@ def run(
     except OSError:
         return EXIT_TOOL
     try:
-        adapted = adapt(raw, workspace, notes)
+        adapted = adapt(raw, root, notes, properties)
     except InvalidOutput:
         return EXIT_INVALID
     Path(out_file).write_bytes(adapted)

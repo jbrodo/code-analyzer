@@ -1,0 +1,42 @@
+{
+  "$id": "urn:code-analyzer:schema:commit-files:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "commit": {
+      "description": "Il commit di `HEAD` letto.",
+      "pattern": "^[0-9a-f]{40,64}$",
+      "title": "Commit",
+      "type": "string"
+    },
+    "files": {
+      "additionalProperties": false,
+      "description": "Per ogni file regolare del commit, percorso codificato come gli `uri` del SARIF e digest dei byte analizzati. Collegamenti simbolici e sottomoduli non ci sono.",
+      "patternProperties": {
+        "^[^/\\x00][^\\x00]*$": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "propertyNames": {
+        "maxLength": 4096,
+        "minLength": 1
+      },
+      "title": "Files",
+      "type": "object"
+    },
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "version",
+    "commit",
+    "files"
+  ],
+  "title": "CommitFiles",
+  "type": "object",
+  "x-schema-version": "1.0"
+}

@@ -370,3 +370,32 @@ Il 2026-11-28 il campionamento è stato corretto (ADR-0034, «Bacino senza seme�
 **Test:** indipendenza del bacino dal seme, tetto su estrazioni successive, punto usato fuori dall'ordine fisso, comando che esclude i campioni esistenti senza opzioni, tetto sulla somma dei campioni nel repository.
 
 **Report:** una copia è in `~/golden-material/report-corpus/`, fuori dal repository; prima stavano solo in una cartella temporanea. La misura vale per quei report.
+
+## V-F3.16 — Ricerca dei segreti sui file del commit
+
+Il 2026-11-28, con l'immagine di gitleaks costruita dal ramo, `OciExecutor` e il profilo completo, su repository finti costruiti dai test (`tests/integration/test_gitleaks_commit_files.py`).
+
+**La premessa.** Dopo una rinomina senza modifiche la ricerca sulla storia segnala solo il percorso vecchio; quella sui file del commit solo quello nuovo. Vale anche se col nome vecchio nasce un file innocuo. La selezione dell'evidenza nega il codice del file che contiene il segreto e dà quello di un file pulito.
+
+**Difetto trovato nella prima versione.** Rinominando il file sotto `venv/lib/`, `node_modules/` o `lib/python3.12/`, nessuna delle due ricerche segnalava il percorso nuovo, e il file risultava tra quelli controllati: il motore ne avrebbe avuto il codice. La configurazione predefinita di gitleaks salta quei percorsi. Corretto escludendoli dall'elenco; i tre casi sono nei test.
+
+**Altri casi provati:** modifiche non registrate e file nuovi (nessun codice); attributi `export-ignore`, `export-subst` e filtri (non nascondono il file); `refs/replace` (ignorati, con controllo positivo che git li applica); oggetto salvato sotto l'identificativo di un altro (plugin fallito); collegamenti simbolici (non seguiti, non elencati); `.gitleaksignore` nel commit e cartella senza `.git` (plugin fallito); clone superficiale e repository sha256.
+
+**Tempo,** sulle copie locali dei repository Python del corpus, limiti del manifest invariati (1 CPU, 1 GiB, 300 s), una esecuzione ciascuno; durata del plugin:
+
+| Repository | File controllati | Secondi |
+| --- | --- | --- |
+| django-DefectDojo | 6658 | 186,1 |
+| saleor | 4778 | 50,7 |
+| paperless-ngx | 1584 | 44,6 |
+| netbox | 2319 | 35,4 |
+| indico | 3672 | 33,4 |
+| ckan | 2732 | 30,9 |
+| immich | 3584 | 28,3 |
+| django | 7081 | 25,5 |
+| wagtail | 5271 | 18,3 |
+| mealie, uptime-kuma, scrapy, healthchecks, flask, httpx | 125–1780 | 8,5 o meno |
+
+Tutti i 15 riescono; l'uscita più grande è di circa 1,3 MiB sui 16 ammessi. La misura è della versione precedente alla correzione dei percorsi saltati, che toglie voci dall'elenco ma non cambia ciò che si analizza. **Il minimo di memoria non è misurato.** Su django-DefectDojo la ricerca sulla storia falliva per memoria (V-F3.10): questa riesce, ma **non risolve quel fallimento**, e l'evidenza lì richiede entrambe.
+
+**Non rimisurato:** quanti dei punti del bacino avrebbero evidenza con le regole nuove (V-F3.10 usava la regola 4).
