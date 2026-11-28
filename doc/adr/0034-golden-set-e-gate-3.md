@@ -106,3 +106,15 @@ Deciso dall'utente:
 Costo: i tre pilota usano 90 punti. Restano circa 675 dei 765, per le 600 etichette di calibrazione, test e addestramento iniziale.
 
 **Difetto del campionamento, da correggere prima di estrarre la calibrazione.** Il bacino dipende dal seme: quale regola rappresenta una riga cambia, e con essa chi entra nel tetto. Con i semi `pilota-1`, `pilota-2` e `pilota-3` si hanno 765, 759 e 755 punti; primo e terzo differiscono per 168, e i tre insieme ne coprono 871. I punti già usati non contano nel tetto delle estrazioni successive, quindi **più insiemi insieme possono superare 20 per repository e regola**. I tre pilota non ne risentono (al massimo 5). I conteggi del bacino riportati sopra valgono per il seme `pilota-1`.
+
+### 2026-11-28 — Bacino senza seme (approvata dall'utente il 2026-11-28)
+
+Corregge il difetto del campionamento descritto sopra. **Sostituisce**, per le estrazioni successive ai tre pilota, il «scelta dal seme» del punto «Unità» e l'ordine in cui si applica il tetto.
+
+- **Ordine fisso:** quale regola rappresenta una riga e chi entra nel tetto dipendono da un'impronta di repository e fingerprint, senza seme né altre costanti scelte.
+- **Punti usati:** occupano posto nel tetto del loro repository e della loro regola. Il tetto di 20 vale quindi per tutti gli insiemi sommati.
+- **Seme:** decide solo quali punti si estraggono dal bacino. L'estrazione resta uniforme e senza stratificare.
+- **Insiemi esistenti:** il comando legge da sé tutti i `*.sample.json` di `golden-set/`; l'opzione `--exclude` non c'è più, perché dimenticarla estraeva due volte lo stesso punto.
+- I tre pilota non si ridisegnano. Sono stati estratti con la versione precedente del comando, che resta nella storia del repository.
+
+Con i report del corpus il bacino senza punti usati è di **762 punti**; contando i tre pilota ne restano **674** da 15 repository, 474 dai primi cinque (V-F3.15). Valgono per quei report: una nuova scansione può cambiare il bacino. Le circa 600 etichette di calibrazione, test e addestramento iniziale lasciano un margine di 74 per le voci «non so».
