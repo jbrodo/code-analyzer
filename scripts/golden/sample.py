@@ -1,11 +1,12 @@
 """Estrae un insieme del golden set dai report delle scansioni del corpus (G3-02, ADR-0034).
 
     uv run python scripts/golden/sample.py --reports CARTELLA [--reports ALTRA] \\
-        --set pilota --size 30 --seed pilota-1 [--exclude golden-set/ALTRO.sample.json]
+        --set calibrazione --size 100 --seed calibrazione-1
 
 Ogni `CARTELLA/*/code-analyzer.report.json` è un report; deve essere di un commit di
-`golden-set/corpus.json`. Il risultato dipende solo da report, filtri (`golden-set/sampling.json`),
-seme ed esclusioni: a parità di ingressi il file è identico byte per byte.
+`golden-set/corpus.json`. Il bacino dipende solo da report, filtri (`golden-set/sampling.json`) e
+campioni già estratti, che il comando legge tutti da `golden-set/`; il seme decide solo
+l'estrazione. A parità di ingressi il file è identico byte per byte.
 
 Nel campione entrano solo riferimenti. I messaggi dei tool, che possono citare il codice, vanno nel
 materiale locale (`--materials`), fuori dal repository: servono a chi annota.
@@ -80,14 +81,22 @@ def _point(item: dict[str, Any]) -> tuple[str, str, int]:
     return item["repository"], item["path"], item["start_line"]
 
 
-def pool(found: list[dict[str, Any]], seed: str, cap: int) -> list[dict[str, Any]]:
-    """Un finding per punto di codice (più regole sulla stessa riga contano una volta), poi al più
-    `cap` per repository e regola. Chi resta lo decide il seme, non l'ordine dei report."""
-    ordered = sorted(found, key=lambda i: _key(seed, i["repository"], i["fingerprint"]))
-    points: set[tuple[str, str, int]] = set()
-    taken: Counter[tuple[str, str]] = Counter()
+def _pool_order(item: dict[str, Any]) -> tuple[str, str, str, int]:
+    """Ordine fisso del bacino, senza seme: con un seme cambierebbe chi entra nel tetto."""
+    digest = hashlib.sha256(f"{item['repository']}\0{item['fingerprint']}".encode()).hexdigest()
+    return digest, item["rule_id"], item["path"], item["start_line"]
+
+
+def pool(
+    found: list[dict[str, Any]], cap: int, used: Iterable[dict[str, Any]] = ()
+) -> list[dict[str, Any]]:
+    """I punti ancora da estrarre: un finding per punto di codice (più regole sulla stessa riga
+    contano una volta) e, contando i punti già usati, al più `cap` per repository e regola."""
+    used = list(used)
+    points = {_point(i) for i in used}
+    taken: Counter[tuple[str, str]] = Counter((i["repository"], i["rule_id"]) for i in used)
     kept = []
-    for item in ordered:
+    for item in sorted(found, key=_pool_order):
         if _point(item) in points:
             continue
         points.add(_point(item))
@@ -107,12 +116,12 @@ def draw(
     seed: str,
     used: Iterable[dict[str, Any]] = (),
 ) -> tuple[GoldenSample, dict[str, str]]:
-    """Estrazione uniforme dal bacino, escluso ciò che è in altri insiemi (stesso punto di codice
-    compreso). Restituisce il campione e i messaggi, da tenere fuori dal repository."""
+    """Estrazione uniforme dal bacino; `used` sono le voci di tutti gli altri insiemi. Restituisce
+    il campione e i messaggi, da tenere fuori dal repository."""
     cap = config["cap_per_repository_and_rule"]
-    used = list(used)
-    seen = {_point(i) for i in used}
-    available = [i for i in pool(found, seed, cap) if _point(i) not in seen]
+    available = sorted(
+        pool(found, cap, used), key=lambda i: _key(seed, i["repository"], i["fingerprint"])
+    )
     if len(available) < size:
         raise ValueError(f"nel bacino ci sono {len(available)} punti, ne servono {size}")
     chosen = available[:size]
@@ -139,7 +148,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--set", dest="name", required=True)
     parser.add_argument("--size", type=int, required=True)
     parser.add_argument("--seed", required=True)
-    parser.add_argument("--exclude", type=Path, action="append", default=[])
     parser.add_argument("--materials", type=Path, default=Path.home() / "golden-material")
     args = parser.parse_args(argv)
     materials = args.materials.resolve()
@@ -161,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         used = [
             item
-            for path in args.exclude
+            for path in sorted(GOLDEN.glob("*.sample.json"))
             for item in json.loads(path.read_text(encoding="utf-8"))["items"]
         ]
         sample, messages = draw(

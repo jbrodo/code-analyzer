@@ -9,6 +9,7 @@ import sys
 import threading
 import urllib.error
 import urllib.request
+from collections import Counter
 from collections.abc import Iterator
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -85,9 +86,79 @@ def candidates_of(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def test_one_point_per_line_and_a_cap_per_repository_and_rule() -> None:
     same_line = [finding(1, path="a.py"), finding(2, path="a.py", rule_id="B703")]
     many = [finding(n) for n in range(10, 40)]
-    kept = sampler.pool(candidates_of(same_line + many), "s", cap=5)
+    kept = sampler.pool(candidates_of(same_line + many), cap=5)
     assert len({(i["path"], i["start_line"]) for i in kept}) == len(kept)
     assert sum(i["rule_id"] == "B608" for i in kept) == 5
+    assert sampler.pool(candidates_of((same_line + many)[::-1]), cap=5) == kept
+
+
+def points(items: list[dict[str, Any]]) -> set[tuple[str, int]]:
+    return {(i["path"], i["start_line"]) for i in items}
+
+
+def test_the_seed_does_not_decide_who_is_within_the_cap() -> None:
+    found = candidates_of([finding(n) for n in range(1, 40)])
+    config = {**CONFIG, "cap_per_repository_and_rule": 5}
+    drawn = []
+    for seed in ("uno", "due", "tre"):
+        sample, _ = sampler.draw(found, config, name="pilota", size=5, seed=seed)
+        assert sample.sampling.pool_size == 5
+        drawn.append(points([i.model_dump() for i in sample.items]))
+    assert drawn[0] == drawn[1] == drawn[2] == points(sampler.pool(found, cap=5))
+
+
+def test_used_points_count_toward_the_cap_across_draws() -> None:
+    found = candidates_of([finding(n) for n in range(1, 40)])
+    config = {**CONFIG, "cap_per_repository_and_rule": 5}
+    used: list[dict[str, Any]] = []
+    for seed in ("uno", "due"):
+        sample, _ = sampler.draw(found, config, name="pilota", size=2, seed=seed, used=used)
+        used += [i.model_dump() for i in sample.items]
+    assert len(points(used)) == 4
+    assert len(sampler.pool(found, 5, used)) == 1
+    with pytest.raises(ValueError, match="ne servono"):
+        sampler.draw(found, config, name="test", size=2, seed="tre", used=used)
+
+
+def test_a_used_point_outside_the_fixed_order_still_takes_a_place() -> None:
+    found = candidates_of([finding(n) for n in range(1, 40)])
+    inside = points(sampler.pool(found, cap=5))
+    outside = next(i for i in found if (i["path"], i["start_line"]) not in inside)
+    left = sampler.pool(found, 5, [outside])
+    assert len(left) == 4
+    assert points(left) < inside
+
+
+def test_the_command_excludes_every_sample_without_being_asked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    golden = tmp_path / "golden-set"
+    golden.mkdir()
+    (golden / "corpus.json").write_text(
+        json.dumps({"repositories": [{"url": URL, "commit": COMMIT}]})
+    )
+    (golden / "sampling.json").write_text(json.dumps({**CONFIG, "cap_per_repository_and_rule": 5}))
+    scanned = tmp_path / "reports/app"
+    scanned.mkdir(parents=True)
+    (scanned / sampler.REPORT).write_text(json.dumps(report([finding(n) for n in range(1, 40)])))
+    monkeypatch.setattr(sampler, "GOLDEN", golden)
+
+    def run(name: str, size: int) -> int:
+        return sampler.main(
+            ["--reports", str(tmp_path / "reports"), "--set", name, "--size", str(size)]
+            + ["--seed", name, "--materials", str(tmp_path / "materials")]
+        )
+
+    assert run("pilota", 3) == 0
+    assert run("calibrazione", 2) == 0
+    first, second = (
+        GoldenSample.model_validate_json((golden / f"{n}.sample.json").read_bytes())
+        for n in ("pilota", "calibrazione")
+    )
+    assert not {i.path for i in first.items} & {i.path for i in second.items}
+    assert second.sampling.pool_size == 2
+    assert run("test", 1) == 2
+    assert not (golden / "test.sample.json").exists()
 
 
 def test_the_draw_does_not_depend_on_report_order_and_skips_used_points() -> None:
@@ -129,6 +200,13 @@ def test_the_committed_files_are_consistent() -> None:
         for i in GoldenSample.model_validate_json(p.read_bytes()).items
     ]
     assert len(set(points)) == len(points), "due insiemi hanno un punto in comune"
+    cap = json.loads((ROOT / "golden-set/sampling.json").read_text())["cap_per_repository_and_rule"]
+    groups = Counter(
+        (i.repository, i.rule_id)
+        for p in (ROOT / "golden-set").glob("*.sample.json")
+        for i in GoldenSample.model_validate_json(p.read_bytes()).items
+    )
+    assert max(groups.values()) <= cap, "gli insiemi insieme superano il tetto"
     for path in (ROOT / "golden-set").glob("*.labels.*.json"):
         labels = GoldenLabels.model_validate_json(path.read_bytes())
         assert (path.parent / f"{labels.set}.sample.json").is_file()
