@@ -11,6 +11,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from ca_core.models import CodeAnalyzerConfig, Finding, PluginManifest
+from ca_core.models.commit_files import CommitFiles
 from ca_core.models.decision import Decision, DecisionThresholds, Evidence, EvidenceSettings
 from ca_core.models.golden_set import GoldenLabels, GoldenSample
 from ca_core.models.graph import Graph
@@ -67,6 +68,7 @@ CONTRACTS: tuple[Contract, ...] = (
     Contract("decision", "1.0", Decision, {"Evidence": Evidence.model_json_schema()}),
     Contract("decision-thresholds", "1.0", DecisionThresholds),
     Contract("evidence-settings", "1.0", EvidenceSettings),
+    Contract("commit-files", "1.0", CommitFiles),
 )
 
 

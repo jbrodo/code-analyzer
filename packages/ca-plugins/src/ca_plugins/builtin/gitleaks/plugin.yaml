@@ -8,7 +8,8 @@ languages: []
 categories: [secret]
 inputs:
   workspace: readonly
-  config: none
+  # Solo per la ricerca sui file del commit (ADR-0036): la scansione ordinaria non passa nulla.
+  config: optional
   sbom: none
 outputs:
   sarif: /out/results.sarif

@@ -1,6 +1,7 @@
 """Selezione dell'evidenza (DE-02): nel dubbio nulla, e nessun segreto piantato nell'evidenza,
 negli errori o nei log. I «segreti» si compongono a runtime: nel sorgente non ce ne sono."""
 
+import hashlib
 import logging
 import re
 from typing import Any
@@ -8,15 +9,16 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
+from ca_core.models.commit_files import CommitScan
 from ca_core.models.decision import Evidence
 from ca_core.models.finding import Finding
-from ca_core.models.scan_report import PluginRun, ScanReport
+from ca_core.models.scan_report import PluginRun, Repository, ScanReport
 from ca_decision.evidence import packaged_settings, secret_paths, select_evidence
 from ca_decision.redaction import MASK, redact
 
 SETTINGS = packaged_settings()
 PATH = "app/db.py"
-FILES = [PATH, "app/config.py"]
+COMMIT = "c" * 40
 
 
 def planted(*parts: str) -> str:
@@ -87,7 +89,17 @@ def report(*findings: Finding, gitleaks: str | None = "ok") -> ScanReport:
             }
         )
     runs = [PluginRun.model_validate(p) for p in plugins]
-    return ScanReport.model_construct(findings=list(findings), plugins=runs)
+    return ScanReport.model_construct(
+        findings=list(findings),
+        plugins=runs,
+        repository=Repository.model_construct(commit=COMMIT),
+    )
+
+
+def scanned(content: bytes, *secrets: str, commit: str = COMMIT, path: str = PATH) -> CommitScan:
+    """La ricerca sui file del commit che ha letto proprio `content`."""
+    digest = "sha256:" + hashlib.sha256(content).hexdigest()
+    return CommitScan(commit=commit, files={path: digest}, secret_paths=frozenset(secrets))
 
 
 def source(special: str = "query = build(user)", at: int = 30, total: int = 80) -> str:
@@ -99,11 +111,12 @@ def source(special: str = "query = build(user)", at: int = 30, total: int = 80) 
 def select(
     code: str | None = None, the: Finding | None = None, rep: Any = None, **over: Any
 ) -> Any:
+    content = (code if code is not None else source()).encode()
     return select_evidence(
         the or finding(),
-        code if code is not None else source(),
+        content,
         rep or report(),
-        over.get("files", FILES),
+        over["scan"] if "scan" in over else scanned(content),
         over.get("settings", SETTINGS),
     )
 
@@ -124,17 +137,44 @@ def test_a_clean_file_gives_twenty_lines_around_the_marked_one() -> None:
         (report(gitleaks=None), "ricerca-segreti-non-disponibile"),
         (report(gitleaks="failed"), "ricerca-segreti-non-disponibile"),
         (report(secret(PATH)), "segreto-nel-file"),
-        (report(secret("app/vecchio.py")), "segreto-in-percorso-scomparso"),
     ],
-    ids=["not-run", "failed", "secret-in-file", "secret-renamed-away"],
+    ids=["not-run", "failed", "secret-in-file"],
 )
 def test_in_doubt_no_code_at_all(rep: ScanReport, reason: str) -> None:
     chosen = select(rep=rep)
     assert (chosen.evidence, chosen.withheld) == (None, reason)
 
 
-def test_a_secret_in_another_existing_file_does_not_block_this_one() -> None:
+def test_a_secret_in_another_file_does_not_block_this_one() -> None:
     assert select(rep=report(secret("app/config.py"))).evidence
+    assert select(rep=report(secret("app/vecchio.py"))).evidence
+
+
+CODE = source().encode()
+
+
+@pytest.mark.parametrize(
+    "scan,reason",
+    [
+        (None, "ricerca-segreti-non-disponibile"),
+        (scanned(CODE, PATH), "segreto-nel-file"),
+        (scanned(CODE, commit="d" * 40), "commit-diverso"),
+        (scanned(CODE + b"\n"), "file-diverso-dal-commit"),
+        (scanned(CODE, path="app/altro.py"), "file-diverso-dal-commit"),
+    ],
+    ids=["failed", "secret-moved-here", "other-commit", "changed-file", "not-in-commit"],
+)
+def test_without_a_matching_scan_of_the_commit_files_there_is_no_code(
+    scan: CommitScan | None, reason: str
+) -> None:
+    chosen = select(scan=scan)
+    assert (chosen.evidence, chosen.withheld) == (None, reason)
+
+
+def test_a_report_without_a_commit_gets_no_code() -> None:
+    rep = report()
+    rep = rep.model_copy(update={"repository": Repository.model_construct(commit=None)})
+    assert select(rep=rep).withheld == "commit-diverso"
 
 
 @pytest.mark.parametrize("status", ["falso_positivo", "accettato", "risolto"])

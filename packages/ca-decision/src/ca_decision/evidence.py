@@ -3,21 +3,25 @@
 Nel dubbio non si dà nulla e decide l'umano. Nell'ordine:
 
 1. Solo finding SAST, e non quelli delle regole che segnalano segreti.
-2. Se la ricerca dei segreti non è riuscita in questa scansione, **niente codice**.
-3. Se il file ha un finding di segreti, niente codice di quel file.
-4. Se un segreto indica un percorso che nel commit non c'è, **niente codice**: gitleaks legge la
-   storia, e dopo una rinomina il segreto resta segnalato col nome vecchio mentre sta nel nuovo.
-5. In ciò che resta si oscura quel che somiglia a una credenziale (`ca_decision.redaction`).
+2. Se una delle due ricerche dei segreti non è riuscita (sulla storia, nella scansione; sui file del
+   commit, `CommitScan`), **niente codice**.
+3. Il commit letto dalla seconda ricerca è quello del report.
+4. Se il file ha un segreto, secondo l'una o l'altra ricerca, niente codice di quel file. La storia
+   dice dove un segreto è comparso, i file del commit dove sta adesso: dopo una rinomina solo la
+   seconda conosce il percorso nuovo.
+5. I byte letti sono quelli analizzati dalla seconda ricerca: un file diverso dal commit non dà
+   evidenza.
+6. In ciò che resta si oscura quel che somiglia a una credenziale (`ca_decision.redaction`).
 
-Chi chiama deve passare **il testo del file al commit del report**: la ricerca dei segreti, con la
-storia git, non vede le modifiche non registrate (DE-04). Nessun I/O e nessun log qui.
+Nessun I/O e nessun log qui.
 """
 
-from collections.abc import Collection
+import hashlib
 from dataclasses import dataclass
 from importlib.resources import files
 from typing import Literal
 
+from ca_core.models.commit_files import CommitScan
 from ca_core.models.decision import Evidence, EvidenceSettings
 from ca_core.models.finding import Category, Finding
 from ca_core.models.scan_report import Outcome, ScanReport
@@ -30,8 +34,9 @@ Withheld = Literal[
     "categoria",
     "regola-sui-segreti",
     "ricerca-segreti-non-disponibile",
+    "commit-diverso",
     "segreto-nel-file",
-    "segreto-in-percorso-scomparso",
+    "file-diverso-dal-commit",
     "senza-posizione",
     "troppo-grande",
 ]
@@ -69,7 +74,7 @@ def secret_paths(report: ScanReport) -> set[str]:
 def blocked(
     finding: Finding,
     report: ScanReport,
-    committed_paths: Collection[str],
+    commit_scan: CommitScan | None,
     settings: EvidenceSettings,
 ) -> Withheld | None:
     """Le regole 1-4, senza leggere codice."""
@@ -78,15 +83,14 @@ def blocked(
     if finding.rule_id in settings.secret_rules:
         return "regola-sui-segreti"
     scanned = [p for p in report.plugins if p.name == SECRET_SCANNER]
-    if not scanned or any(p.outcome is not Outcome.OK for p in scanned):
+    if not scanned or any(p.outcome is not Outcome.OK for p in scanned) or commit_scan is None:
         return "ricerca-segreti-non-disponibile"
     if finding.location.path is None or finding.location.start_line is None:
         return "senza-posizione"
-    secrets = secret_paths(report)
-    if finding.location.path in secrets:
+    if report.repository.commit != commit_scan.commit:
+        return "commit-diverso"
+    if finding.location.path in secret_paths(report) | commit_scan.secret_paths:
         return "segreto-nel-file"
-    if not secrets <= set(committed_paths):
-        return "segreto-in-percorso-scomparso"
     return None
 
 
@@ -107,18 +111,21 @@ def _render(
 
 def select_evidence(
     finding: Finding,
-    source: str,
+    content: bytes,
     report: ScanReport,
-    committed_paths: Collection[str],
+    commit_scan: CommitScan | None,
     settings: EvidenceSettings,
 ) -> Selection:
-    """`source` è il file del finding al commit del report; `committed_paths` i file di quel
-    commit."""
-    reason = blocked(finding, report, committed_paths, settings)
+    """`content` sono i byte del file del finding letti ora; `commit_scan` il risultato della
+    ricerca sui file del commit, `None` se non è riuscita."""
+    reason = blocked(finding, report, commit_scan, settings)
     if reason:
         return Selection(withheld=reason)
     path, start = finding.location.path, finding.location.start_line
-    assert path is not None and start is not None
+    assert path is not None and start is not None and commit_scan is not None
+    if commit_scan.files.get(path) != "sha256:" + hashlib.sha256(content).hexdigest():
+        return Selection(withheld="file-diverso-dal-commit")
+    source = content.decode("utf-8", errors="replace")
     # Si oscura il file intero: un blocco che comincia fuori dalla finestra si riconosce lo stesso.
     text, _ = redact(source.replace("\r\n", "\n"), settings)
     message, _ = redact(finding.message, settings)
