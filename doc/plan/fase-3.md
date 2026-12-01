@@ -8,6 +8,8 @@ Obiettivo: un motore decisionale locale suggerisce il triage dei finding, e agen
 
 **Il piano è dettagliato solo fino alla prima verifica di fattibilità (onde 0–2).** Che un modello locale possa raggiungere il Gate 3, o produrre correzioni utili su questo hardware, non è provato. Le onde successive si dettagliano dopo V3-06.
 
+Una ricognizione dei corpus esterni candidati per il triage è in `doc/verifiche/corpus-esterni.md`. Non cambia il protocollo di annotazione né il Gate 3.
+
 ## 0. Stato di partenza
 
 Verificato il 2026-11-27 nel repository e sulla macchina di riferimento:

@@ -293,7 +293,7 @@ table.findings tr[data-selected="true"] {
 .col-category { width: 7rem; }
 .col-path { width: 13rem; }
 .col-status { width: 6.5rem; }
-.col-new { width: 4.5rem; }
+.col-new { width: 5.5rem; }
 .col-seen { width: 8rem; }
 .col-owner { width: 6.5rem; }
 
