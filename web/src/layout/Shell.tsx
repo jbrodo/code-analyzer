@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, Route, Routes, useMatch, useNavigate } from "react-router";
 
 import type { Schemas } from "@/api/client";
@@ -15,7 +15,7 @@ import { useResource } from "@/lib/useResource";
 function RepositorySelect({ current }: { current: string | null }) {
   const client = useClient();
   const navigate = useNavigate();
-  const [list] = useResource((signal) => client.listRepositories({ limit: 100 }, signal), []);
+  const [list, reload] = useResource((signal) => client.listRepositories({ limit: 100 }, signal), []);
   const items = list.status === "ready" ? list.data.items : [];
   return (
     <div className="field field-inline">
@@ -33,6 +33,9 @@ function RepositorySelect({ current }: { current: string | null }) {
           <option key={repo.id} value={repo.id}>{repo.name}</option>
         ))}
       </select>
+      {list.status === "error" && (
+        <button type="button" className="link-button" onClick={reload}>Ricarica repository</button>
+      )}
     </div>
   );
 }
@@ -40,8 +43,9 @@ function RepositorySelect({ current }: { current: string | null }) {
 /** Lo stato dell'ultima scansione, sempre visibile nella barra (U-01): collegamento alla scansione. */
 function ScanStatus({ repository }: { repository: string }) {
   const client = useClient();
-  const [repo] = useResource((signal) => client.getRepository(repository, signal), [repository]);
+  const [repo, reload] = useResource((signal) => client.getRepository(repository, signal), [repository]);
   const [now] = useState(() => new Date());
+  if (repo.status === "error") return <button type="button" className="link-button" onClick={reload}>Ricarica scansione</button>;
   if (repo.status !== "ready") return null;
   const scan: Schemas["ScanSummary"] | null | undefined = repo.data.current_scan;
   if (scan === null || scan === undefined) return <p className="scan-status muted">Nessuna scansione</p>;
@@ -62,15 +66,8 @@ export function Shell() {
   const client = useClient();
   const match = useMatch("/r/:repository/*");
   const repository = match?.params.repository ?? null;
-  const [me, setMe] = useState<Schemas["Me"] | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    client.me(controller.signal).then(setMe).catch(() => undefined);
-    return () => {
-      controller.abort();
-    };
-  }, [client]);
+  const [user, reloadUser] = useResource((signal) => client.me(signal), [client]);
+  const me = user.status === "ready" ? user.data : null;
 
   return (
     <>
@@ -79,6 +76,7 @@ export function Shell() {
         <Link to="/" className="brand">Code Analyzer</Link>
         <RepositorySelect current={repository} />
         {repository !== null && <ScanStatus repository={repository} />}
+        {user.status === "error" && <button type="button" className="link-button" onClick={reloadUser}>Ricarica utente</button>}
         {me !== null && (
           <p className="topbar-user">
             {me.name ?? me.subject}
