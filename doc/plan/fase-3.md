@@ -106,7 +106,7 @@ Agenti: `architect`, `backend`, `test`, `security`, `devops`. All'inizio di ogni
 | V3-02 | Contare, sui repository pubblici del corpus, i finding SAST e IaC per regola e per repository | Si sa se si arriva a circa 630 finding distinti senza che poche regole dominino. Se no, si cambia corpus o D3-03 **prima** di annotare |
 | V3-03 | Eseguire Laya con la **rete disattivata** in un container: caricamento, una decisione per tipo, tentativi di connessione, telemetria, `trust_remote_code` | Funziona senza rete, oppure è un blocco registrato |
 | V3-04 | Misurare tempo, RAM e VRAM su CPU e GPU; dimensione di pacchetto, dipendenze e pesi | Numeri su 100 finding. La prova su GPU richiede memoria libera: la libera l'utente |
-| V3-05 | Prova ridotta dei modelli generativi locali: 10 finding con correzione nota, su repository pubblici | Per ogni modello: patch che si applica, test verdi, finding chiuso, nessun finding nuovo, tempo. La soglia per procedere si scrive prima della prova |
+| V3-05 | Prova ridotta dei modelli generativi locali: 10 finding con correzione nota, su repository pubblici | Per ogni modello: patch che si applica, test verdi, finding chiuso, nessun finding nuovo, tempo. La soglia per procedere si scrive prima della prova. **Strumento pronto il 2026-12-09** (`scripts/correzioni/`), provato solo con modello, riscansione e test finti; mancano i dieci casi e la conferma del criterio proposto |
 | V3-06 | **Punto di arresto:** relazione e proposta | L'utente sceglie: procedere con Laya, cambiare motore (anche un modello generativo locale dietro la stessa interfaccia), o ridurre la fase |
 
 Scaricare pesi nuovi (V3-01, V3-05) usa disco e rete: nessun codice esce, ma i download si elencano prima di farli.

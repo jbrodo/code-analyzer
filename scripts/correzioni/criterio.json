@@ -1,0 +1,7 @@
+{
+  "comment": "V3-05: soglia per procedere con le correzioni sul codice (onda 4, punto 5). Proposta, da confermare: si cambia solo prima della prova; dopo, mai sugli stessi casi. Per eseguire la prova, status diventa 'fissato'.",
+  "status": "proposto",
+  "minimum_testable": 8,
+  "minimum_passed": 5,
+  "passed_means": "risposta applicata e Python valido, finding chiuso alla riscansione, nessun finding nuovo, test verdi in container senza rete"
+}
