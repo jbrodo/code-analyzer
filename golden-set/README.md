@@ -9,7 +9,8 @@ Giudizi umani su finding SAST di repository pubblici in Python, per addestrare, 
 | `corpus.json` | I 30 repository pubblici con tag e commit |
 | `sampling.json` | Tetto, regole escluse, percorsi di terzi |
 | `eval/baselines.py` | Le basi di confronto di G3.c, costruite con le sole etichette di addestramento (ADR-0036) |
-| `eval/metrics.py`, `eval/gate3.json` | Le misure del Gate 3 e le sue soglie. Sono funzioni: il comando che le applica a un motore vero arriva con DE-04 |
+| `eval/metrics.py`, `eval/gate3.json` | Le misure del Gate 3 e le sue soglie (solo calcoli) |
+| `eval/run.py` | Il comando che applica evidenza, motore, instradamento e misure a un insieme (sotto) |
 | `<insieme>.sample.json` | Le voci da annotare, nell'ordine in cui si annotano (`schemas/golden-sample.schema.json`) |
 | `<insieme>.labels.<annotatore>.g<giro>.json` | Le risposte consegnate (`schemas/golden-labels.schema.json`) |
 
@@ -39,3 +40,23 @@ Il comando legge da sé tutti i campioni già in questa cartella: i loro punti n
 Il bacino dipende da report, filtri e campioni esistenti; il seme decide solo l'estrazione (ADR-0034, «Bacino senza seme»). **I tre pilota sono stati estratti con la versione precedente del comando**, e quella attuale non li riproduce.
 
 Con quella versione (`scripts/golden/sample.py` al commit `6b39ba2`), `pilota`, `pilota-2` e `pilota-3` sono stati estratti con i semi `pilota-1`, `pilota-2` e `pilota-3`, escludendo ogni volta i precedenti. A parità di report, filtri, seme ed esclusioni il suo risultato è identico.
+
+## Valutare
+
+`golden-set/eval/run.py` legge il campione, i report del corpus e le copie locali scaricate da `annotate.py --fetch`; la ricerca dei segreti sui file del commit usa Docker e il plugin gitleaks, come `code-analyzer scan`, e il risultato si conserva per commit in `~/golden-material/commit-scans/`.
+
+```
+uv run python golden-set/eval/run.py evidenza --set pilota-3 --reports CARTELLA
+```
+
+conta per quante voci il motore avrebbe evidenza e perché manca nelle altre, senza interrogare motori né leggere risposte.
+
+```
+uv run python golden-set/eval/run.py valuta --set calibrazione --reports CARTELLA \
+    --labels golden-set/calibrazione.labels.annotatore-1.g1.json \
+    --training-labels golden-set/addestramento.labels.annotatore-1.g1.json --engine finto
+```
+
+aggiunge motore, instradamento e misure. Oggi c'è solo il motore finto, i cui numeri non misurano nulla: serve a provare il percorso finché V3-06 non sceglie il motore. Senza soglie calibrate tutto va all'umano; `--thresholds` dà soglie di prova, mai al gate.
+
+Il comando scrive in `~/golden-material/` il rapporto e un elenco per voce con il solo esito dell'evidenza: nessuna risposta del motore per voce, che non si mostra a chi annota (D3-01), e nessun codice. Il test si valuta una volta, con `--gate`, un motore vero e le soglie del prodotto; il comando rifiuta gli altri usi. Che la rete sia spenta (G3.d) lo garantisce chi lo esegue.
