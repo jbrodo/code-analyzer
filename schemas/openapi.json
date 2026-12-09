@@ -120,6 +120,7 @@
             "anyOf": [
               {
                 "contentMediaType": "application/octet-stream",
+                "format": "binary",
                 "type": "string"
               },
               {
@@ -131,6 +132,7 @@
           "report": {
             "contentMediaType": "application/octet-stream",
             "description": "`scan-report`",
+            "format": "binary",
             "title": "Report",
             "type": "string"
           },
@@ -138,6 +140,7 @@
             "anyOf": [
               {
                 "contentMediaType": "application/octet-stream",
+                "format": "binary",
                 "type": "string"
               },
               {
@@ -150,6 +153,7 @@
             "anyOf": [
               {
                 "contentMediaType": "application/octet-stream",
+                "format": "binary",
                 "type": "string"
               },
               {
