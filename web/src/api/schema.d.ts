@@ -305,6 +305,7 @@ export interface components {
             readonly graph?: string | null;
             /**
              * Report
+             * Format: binary
              * @description `scan-report`
              */
             readonly report: string;
