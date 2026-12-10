@@ -53,6 +53,9 @@
           <li><strong>Costrutto presente ma innocuo</strong> (per esempio un hash debole per una chiave di cache, numeri casuali non usati per segreti): «falso positivo».</li>
           <li><strong>Ipotesi sul futuro</strong> («se un domani il valore arrivasse da fuori»): non contano. Si giudica il codice mostrato.</li>
           <li><strong>Script, migrazioni, esempi</strong> dentro il repository: si giudicano come il resto, con la regola 1.</li>
+          <li><strong>Librerie.</strong> Nel codice di una libreria, ciò che un'applicazione può passare attraverso l'API pubblica conta come dato esterno, salvo che la documentazione della libreria dica che quel valore dev'essere fidato.</li>
+          <li><strong>Dati riletti dal database</strong> (per esempio in una migrazione o in un job): contano come esterni se quel campo può essere stato scritto da un utente senza privilegi.</li>
+          <li><strong>Origine non trovata.</strong> «Vero» o «falso positivo» richiedono di aver visto da dove arriva il dato che raggiunge il punto segnalato. Se non lo si trova nel tempo di «non so», la risposta è «non so».</li>
         </ol>
         <p>Si può leggere tutto il repository al commit mostrato. Si decide da sé: non chiedere a un modello o a un assistente.</p>
       </details>
@@ -77,6 +80,7 @@
         <button type="button" data-label="falso-positivo" aria-pressed="false">Falso positivo</button>
         <button type="button" data-label="non-so" aria-pressed="false">Non so</button>
       </fieldset>
+      <p id="wait" class="muted" aria-live="off"></p>
       <div class="feedback">
         <p id="last"></p>
         <button type="button" id="show-rules">Rivedi i criteri</button>

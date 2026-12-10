@@ -119,6 +119,35 @@ Corregge il difetto del campionamento descritto sopra. **Sostituisce**, per le e
 
 Con i report del corpus il bacino senza punti usati è di **762 punti**; contando i tre pilota ne restano **674** da 15 repository, 474 dai primi cinque (V-F3.15). Valgono per quei report: una nuova scansione può cambiare il bacino. Le circa 600 etichette di calibrazione, test e addestramento iniziale lasciano un margine di 74 per le voci «non so».
 
+### 2026-12-10 — Soglia di accordo della riannotazione (approvata dall'utente il 2026-12-10)
+
+Fissa la soglia prevista in «Pagina corretta e terzo pilota». È stata decisa dopo la consegna del secondo giro del `pilota-3` ma **prima di confrontare i due giri**: nessuno ha visto le risposte di uno dei due giri per sceglierla.
+
+- **Accordo semplice ≥ 85%**: sulle 30 voci, al massimo 4 risposte diverse tra primo e secondo giro.
+- **Kappa di Cohen ≥ 0,60** sulle tre risposte (vero, falso positivo, non so).
+- Un «non so» in uno solo dei due giri conta come disaccordo.
+- Il giro è **stabile** se valgono entrambe le soglie; **non stabile** se l'accordo semplice è sotto l'85%.
+- Se l'accordo semplice raggiunge l'85% ma il kappa resta sotto 0,60, l'esito è **non concluso per classi sbilanciate**: si riportano accordo, kappa e quante risposte ci sono per classe in ciascun giro.
+- Se il giro non è stabile, prima della calibrazione si rivedono definizioni e pagina sulle voci in disaccordo; le risposte del primo giro non si correggono.
+
+Su 30 voci il kappa ha un margine d'errore di circa ±0,2: per questo la soglia non sale oltre 0,60, e da solo non basta quando una classe domina.
+
+### 2026-12-10 — Definizioni precisate e tempo minimo (approvata dall'utente il 2026-12-10)
+
+La riannotazione del `pilota-3` non è stabile (V-F3.17). Le definizioni lasciavano due letture in punti che decidono molte risposte. Si aggiungono tre casi a quelli di «La domanda»; le scelte sono dell'utente, che le ha fatte senza riesaminare le voci in disaccordo.
+
+5. **Librerie.** Nel codice di una libreria, ciò che un'applicazione può passare attraverso l'API pubblica conta come dato esterno, salvo che la documentazione della libreria dica che quel valore dev'essere fidato.
+6. **Dati riletti dal database** (per esempio in una migrazione o in un job): contano come esterni se quel campo può essere stato scritto da un utente senza privilegi.
+7. **Origine non trovata.** «Vero» o «falso positivo» richiedono di aver visto da dove arriva il dato che raggiunge il punto segnalato. Se non lo si trova nel tempo di «non so», la risposta è «non so».
+
+**Pagina:** la prima risposta a una voce si può dare solo dopo un tempo minimo sulla voce, contato come il tempo per voce (pagina visibile e in uso). Il valore è un'opzione di `annotate.py` (`--min-seconds`, 20 secondi se non indicato) e vale per tutto il giro. Una voce che ha già una risposta si può correggere subito.
+
+**Conseguenze:**
+- La quota di «non so» può salire per il caso 7. Il margine per i «non so» è piccolo (circa 74 punti): se il prossimo giro lo mette a rischio si rivedono tetto o corpus.
+- Le risposte dei tre pilota sono date con le definizioni precedenti e non si riannotano con queste.
+- La stabilità con le nuove definizioni non è ancora misurata. Si misura prima della calibrazione, con la soglia fissata sopra.
+- «Già protetto» resta da precisare: se la protezione debba essere visibile nel codice letto.
+
 ### 2026-12-10 — Etichette esterne per l'addestramento (approvata dall'utente il 2026-12-10)
 
 Non tocca i tre pilota né la loro riannotazione.

@@ -44,6 +44,7 @@ PAGES = {
 }
 LABELS = get_args(Label)
 MAX_STEP = 3600  # secondi accettati in un solo salvataggio
+MIN_SECONDS = 20  # attesa prima della prima risposta a una voce (ADR-0034, 2026-12-10)
 
 
 class AnnotationError(Exception):
@@ -83,7 +84,17 @@ def fetch(clone: Path, url: str, commit: str) -> bool:
 class Annotation:
     """Un giro di annotazione di un campione da parte di una persona."""
 
-    def __init__(self, sample: Path, materials: Path, annotator: str, round_: int = 1) -> None:
+    def __init__(
+        self,
+        sample: Path,
+        materials: Path,
+        annotator: str,
+        round_: int = 1,
+        min_seconds: int = MIN_SECONDS,
+    ) -> None:
+        if min_seconds < 0:
+            raise AnnotationError("il tempo minimo per voce non può essere negativo")
+        self.min_seconds = min_seconds
         raw = sample.read_bytes()
         self.sample = GoldenSample.model_validate_json(raw)
         self.digest = "sha256:" + hashlib.sha256(raw).hexdigest()
@@ -131,6 +142,7 @@ class Annotation:
             "set": self.sample.set,
             "annotator": self.annotator,
             "round": self.round,
+            "min_seconds": self.min_seconds,
             "items": items,
             "state": self.state(),
             "delivered": self.target.name if self.target.is_file() else None,
@@ -317,6 +329,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--set", dest="name", required=True)
     parser.add_argument("--annotator", default="annotatore-1")
     parser.add_argument("--round", type=int, default=1)
+    parser.add_argument(
+        "--min-seconds",
+        type=int,
+        default=MIN_SECONDS,
+        help="secondi sulla voce prima della prima risposta (ADR-0034)",
+    )
     parser.add_argument("--materials", type=Path, default=Path.home() / "golden-material")
     parser.add_argument("--fetch", action="store_true", help="scarica le copie che mancano")
     parser.add_argument("--port", type=int, default=8766)
@@ -327,7 +345,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         annotation = Annotation(
-            ROOT / "golden-set" / f"{args.name}.sample.json", materials, args.annotator, args.round
+            ROOT / "golden-set" / f"{args.name}.sample.json",
+            materials,
+            args.annotator,
+            args.round,
+            args.min_seconds,
         )
         annotation.state()
     except (OSError, ValueError, AnnotationError) as error:
