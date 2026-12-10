@@ -38,4 +38,19 @@ Consultazione del 2026-11-29; i conteggi sono dichiarati dai rispettivi autori e
 4. Controllare sovrapposizioni di repository e revisioni con il corpus esistente e fra addestramento, calibrazione e test, per evitare contaminazioni. Non assumere che casi sintetici o applicazioni intenzionalmente vulnerabili rappresentino la distribuzione dei finding del prodotto.
 5. Presentare i conteggi e i limiti prima di decidere se usare i dati per sviluppo, confronto esterno o valutazione. L'impiego di etichette esterne nel Gate 3 richiede una decisione esplicita e l'eventuale aggiornamento di ADR-0034: il protocollo vigente prevede annotazione da parte dell'utente e test separato per repository.
 
+## Aggiornamento del 2026-12-10
+
+Consultazione del 2026-12-10, sulle fonti pubbliche. Conteggi dichiarati dagli autori, non riprodotti; nessun dataset scaricato.
+
+| Fonte | Etichette | Cosa copre | Uso possibile |
+| --- | --- | --- | --- |
+| [RealVuln](https://github.com/kolega-ai/Real-Vuln-Benchmark), [paper](https://arxiv.org/abs/2604.13764) | Date da persone, con fonte per voce (CVE, soluzione pubblicata, revisione manuale) | Il repository riporta 66 repository Python (26 app volutamente vulnerabili, 40 generate da agenti con vulnerabilità inserite), circa 1.900 vulnerabilità e circa 280 voci dichiarate sicure; il paper descrive una versione con 26 repository, 676 vulnerabilità e 120 voci sicure. Nel paper semgrep ha precisione 0,205. Licenza Apache-2.0 da v2 | Addestramento, dopo aver eseguito i plugin del prodotto e abbinato i finding |
+| [SastBench](https://arxiv.org/abs/2601.02941) | Positivi da CVE; **negativi euristici** (finding semgrep con CWE diversa da quella della CVE) | 2.737 voci, 38 linguaggi, quota Python non riportata nel testo; solo semgrep | Al più addestramento «debole», separato |
+| [PyVul](https://arxiv.org/abs/2509.04260) | Vulnerabilità da commit di correzione, ripulite con GPT-4 e verificate a campione da due autori (funzioni 94%) | 1.157 commit, 2.082 funzioni Python. Bandit: 323.023 avvisi, 10 vulnerabilità trovate su 189 campioni | Nessun falso positivo verificato; utile solo come fonte di «veri» |
+| CVEfixes, OWASP Benchmark Python, Qualitas Corpus | Vedi sopra | | Qualitas è solo Java e senza giudizi: escluso |
+
+**Nessuna fonte pone la domanda di ADR-0034 sui finding di bandit e semgrep in progetti ordinari.** Tutte descrivono vulnerabilità, non finding: un finding senza corrispondenza non è un falso positivo verificato. Manca soprattutto il caso 2 di ADR-0034, il costrutto presente ma innocuo (hash per una cache, subprocess con argomenti fissi, numeri casuali non usati per segreti), tipico di regole come B324, B311 e B603.
+
+**Conclusione:** le fonti esterne non sostituiscono calibrazione e test, che misurano l'accordo con l'utente sul corpus. Possono sostituire le circa 300 etichette di addestramento iniziale. Proposta in ADR-0034, «Etichette esterne per l'addestramento» (approvata il 2026-12-10), con le basi di confronto di G3.c costruite senza etichette esterne. Non risolvono il requisito di 60 voci della classe meno frequente nel test.
+
 Questa ricognizione non modifica il terzo pilota, il protocollo, le soglie del gate o la decisione di limitare il Gate 3 a Python. Non mostra né anticipa giudizi sulle voci del pilota.
