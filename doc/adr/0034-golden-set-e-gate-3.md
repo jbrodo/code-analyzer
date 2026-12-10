@@ -118,3 +118,25 @@ Corregge il difetto del campionamento descritto sopra. **Sostituisce**, per le e
 - I tre pilota non si ridisegnano. Sono stati estratti con la versione precedente del comando, che resta nella storia del repository.
 
 Con i report del corpus il bacino senza punti usati è di **762 punti**; contando i tre pilota ne restano **674** da 15 repository, 474 dai primi cinque (V-F3.15). Valgono per quei report: una nuova scansione può cambiare il bacino. Le circa 600 etichette di calibrazione, test e addestramento iniziale lasciano un margine di 74 per le voci «non so».
+
+### 2026-12-10 — Etichette esterne per l'addestramento (proposta, da approvare)
+
+**Stato: proposta.** Non vale finché l'utente non la approva qui con una data. Non tocca i tre pilota né la loro riannotazione.
+
+Motivo: delle circa 630 etichette previste, 300 servono solo a cominciare l'addestramento. La ricognizione in `doc/verifiche/corpus-esterni.md` (aggiornata il 2026-12-10) non trova corpus esterni che possano sostituire calibrazione o test, ma trova etichette umane riusabili per addestrare.
+
+Proposto:
+- **Calibrazione e test non cambiano.** Domanda, definizioni, annotatore (D3-01), campione, dimensioni, separazione per repository e soglie del Gate 3 restano quelle sopra. Nessuna etichetta esterna entra in calibrazione o test, né in un loro conteggio.
+- **L'addestramento può usare etichette esterne**, in un insieme a parte (`esterno-<fonte>`), mai mescolato con quelli dell'utente. D3-01 vale per il golden set: le etichette esterne non sono golden set e non si mostrano a chi annota.
+- **Fonte ammessa per prima: RealVuln, Python**, fissato a un commit. Le sue etichette sono date da persone. Sul commit fissato si eseguono i plugin SAST del prodotto con gli stessi filtri di `sampling.json`; un finding prende l'etichetta della voce del catalogo che gli corrisponde (percorso, CWE, riga entro la tolleranza della fonte): «vero» per una vulnerabilità, «falso positivo» per una voce dichiarata sicura. **Un finding senza corrispondenza si scarta**: l'assenza dal catalogo non dice che sia innocuo. Le corrispondenze ambigue si scartano.
+- **Etichette ricavate da regole o modelli** (per esempio i negativi di SastBench, o etichette ripulite con un LLM) si possono provare solo come insieme separato, dichiarato «debole», e si tengono solo se migliorano la misura sulla calibrazione rispetto allo stesso addestramento senza di esse.
+- **Repository disgiunti:** un repository di una fonte esterna che sia anche nel corpus (`corpus.json`) si esclude dall'addestramento esterno.
+- **Basi di confronto di G3.c:** si costruiscono con le sole etichette dell'utente fuori dal test (calibrazione e, se ci sono, addestramento proprio), **mai con etichette esterne**. Precisa ADR-0036, che le costruisce con le etichette di addestramento: con addestramento solo esterno la regola per `rule_id` imparerebbe da un'altra distribuzione e G3.c diventerebbe più facile da superare.
+- **Etichette proprie di addestramento:** si annotano solo se la curva di apprendimento sulla calibrazione mostra che le esterne non bastano. Il bacino rimasto (674 punti, V-F3.15) resta disponibile.
+- **Nel repository** stanno solo riferimenti (fonte, commit, percorso, riga, fingerprint) e etichette, con la licenza della fonte registrata. Niente codice, come per il golden set.
+
+Conseguenze:
+- Etichette a mano dopo i pilota: circa 300 (100 di calibrazione, 200 di test) invece di circa 600, con un margine più ampio nel bacino per le voci «non so».
+- **Non risolve** il requisito di 60 voci della classe meno frequente nel test: dipende dal corpus del golden set, non dall'addestramento.
+- RealVuln contiene app volutamente vulnerabili o generate, con vulnerabilità più evidenti di quelle dei progetti del corpus, e pochi casi di costrutto presente ma innocuo (caso 2). Il motore può imparare scorciatoie che non valgono sul corpus: lo misura la calibrazione, e lo dice il Gate 3.
+- Prima di usarla vanno verificati licenza e provenienza della revisione fissata.
