@@ -131,3 +131,19 @@ Fissa la soglia prevista in «Pagina corretta e terzo pilota». È stata decisa 
 - Se il giro non è stabile, prima della calibrazione si rivedono definizioni e pagina sulle voci in disaccordo; le risposte del primo giro non si correggono.
 
 Su 30 voci il kappa ha un margine d'errore di circa ±0,2: per questo la soglia non sale oltre 0,60, e da solo non basta quando una classe domina.
+
+### 2026-12-10 — Definizioni precisate e tempo minimo (approvata dall'utente il 2026-12-10)
+
+La riannotazione del `pilota-3` non è stabile (V-F3.17). Le definizioni lasciavano due letture in punti che decidono molte risposte. Si aggiungono tre casi a quelli di «La domanda»; le scelte sono dell'utente, che le ha fatte senza riesaminare le voci in disaccordo.
+
+5. **Librerie.** Nel codice di una libreria, ciò che un'applicazione può passare attraverso l'API pubblica conta come dato esterno, salvo che la documentazione della libreria dica che quel valore dev'essere fidato.
+6. **Dati riletti dal database** (per esempio in una migrazione o in un job): contano come esterni se quel campo può essere stato scritto da un utente senza privilegi.
+7. **Origine non trovata.** «Vero» o «falso positivo» richiedono di aver visto da dove arriva il dato che raggiunge il punto segnalato. Se non lo si trova nel tempo di «non so», la risposta è «non so».
+
+**Pagina:** la prima risposta a una voce si può dare solo dopo un tempo minimo sulla voce, contato come il tempo per voce (pagina visibile e in uso). Il valore è un'opzione di `annotate.py` (`--min-seconds`, 20 secondi se non indicato) e vale per tutto il giro. Una voce che ha già una risposta si può correggere subito.
+
+**Conseguenze:**
+- La quota di «non so» può salire per il caso 7. Il margine per i «non so» è piccolo (circa 74 punti): se il prossimo giro lo mette a rischio si rivedono tetto o corpus.
+- Le risposte dei tre pilota sono date con le definizioni precedenti e non si riannotano con queste.
+- La stabilità con le nuove definizioni non è ancora misurata. Si misura prima della calibrazione, con la soglia fissata sopra.
+- «Già protetto» resta da precisare: se la protezione debba essere visibile nel codice letto.

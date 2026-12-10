@@ -266,6 +266,13 @@ def test_the_view_shows_no_level_and_the_code_comes_from_the_commit(work: tuple)
     assert len(tool.evidence(1, "full")["blocks"][0]["lines"]) == 300
 
 
+def test_the_page_waits_before_the_first_answer(work: tuple) -> None:
+    assert annotation(work).view()["min_seconds"] == annotate.MIN_SECONDS > 0
+    assert annotate.Annotation(*work, "annotatore-1", 1, 0).view()["min_seconds"] == 0
+    with pytest.raises(annotate.AnnotationError, match="negativo"):
+        annotate.Annotation(*work, "annotatore-1", 1, -1)
+
+
 def test_missing_code_is_said_not_invented(work: tuple) -> None:
     tool = annotation(work)
     tool.clones = tool.clones / "altrove"
