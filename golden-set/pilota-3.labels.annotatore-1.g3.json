@@ -1,0 +1,190 @@
+{
+ "version": 1,
+ "set": "pilota-3",
+ "sample_sha256": "sha256:eeec6f9f9763d654685b70ccc6157c74364af946a058eaa5c44b24474dae025b",
+ "annotator": "annotatore-1",
+ "round": 3,
+ "delivered_at": "2026-12-10T20:30:50Z",
+ "labels": [
+  {
+   "repository": "https://github.com/django/django",
+   "fingerprint": "sha256:e8db3aca609fff79e0249327e5b1c64bdb623a6e7ba863c7a9a155240be30fb0",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/ckan/ckan",
+   "fingerprint": "sha256:fc594816dbd24df0776f0b456cceb000f051e3b20cf8e4ed643763a909ef4403",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/netbox-community/netbox",
+   "fingerprint": "sha256:5a0e96635db1354f315921896b57d4e99f4a751dc0c9920d6aedd14e69bba07e",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/saleor/saleor",
+   "fingerprint": "sha256:68309bf83d894a639da2445375f5e940d1c2e678c8b43c0826e60f42c169a04b",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/django/django",
+   "fingerprint": "sha256:59d67b64eb70e77615c8c2bd3be92de0ac0d27c0a85922686531240b13354fc4",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/DefectDojo/django-DefectDojo",
+   "fingerprint": "sha256:776225befb76b410c75495da376726dd45871000108424d117db583ca5194439",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/netbox-community/netbox",
+   "fingerprint": "sha256:aefc0b31a81a378f0cf48944e61b5a128740144ad26e5e65eb2a32d4e2ea1a22",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/django/django",
+   "fingerprint": "sha256:3f557867571f9e68935f35fdbcc816df08ba34cd3b2322d24ea36c6be98d0fb0",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/django/django",
+   "fingerprint": "sha256:e0996dfc3cff51b555c7b7842c0d09bf8f94be4934069256837ecd1550e39a73",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/mealie-recipes/mealie",
+   "fingerprint": "sha256:7e4e4d5d3904e2f3fa6547e60604875854b4771cdd6bbdad73b9dec56c692262",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/mealie-recipes/mealie",
+   "fingerprint": "sha256:345da1994a7a1257c9a5599d51d6a2315f80c9493af298e61b78dbba2450db9a",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/DefectDojo/django-DefectDojo",
+   "fingerprint": "sha256:54867e96797b5b2146cad3c661a284e1c7f3419d0f5d9ed2eb1afbb5e0e95443",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/django/django",
+   "fingerprint": "sha256:3cbca13596237f4de46059ec26942c07c9b6c4dc5b9e6841cdc4ee7bbcbddd24",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/indico/indico",
+   "fingerprint": "sha256:127bd4854849ba47393b44e6fec45fe172f1b3025963dbbbbbe660cb085728cc",
+   "label": "falso-positivo",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/saleor/saleor",
+   "fingerprint": "sha256:42a133112811e9397200b62305872cb76662b87ac05442763420389251205805",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/ckan/ckan",
+   "fingerprint": "sha256:87d903926a7f5d2b6c380c5d54097a4af3396c37e833dd02b894c4ac60d1b503",
+   "label": "falso-positivo",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/indico/indico",
+   "fingerprint": "sha256:b6abc9e4118578f77651af71254951e5ee04c54a0c9e20fa06c0493b1b03c597",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/wagtail/wagtail",
+   "fingerprint": "sha256:069ffd07f8c4846c47fb6aaf436f6ff280e86e44d9c11b80b5036725bf94498d",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/indico/indico",
+   "fingerprint": "sha256:20dd93f23f241b93a3034cfbdfbb72b085c91c6490b285445eb5179f50c1b92d",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/healthchecks/healthchecks",
+   "fingerprint": "sha256:171a69c337e6200984fa530f94f0d2dc2f5cad80b7e94730bda11972daf658a9",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/ckan/ckan",
+   "fingerprint": "sha256:ce639abffb674c40cc4eb4a935f79bb9c1939170bab38c8446f527a6823e451f",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/paperless-ngx/paperless-ngx",
+   "fingerprint": "sha256:6c2a73e4f0b6ad89344aebe2b64862bb3c831d80f1ba99c2a5500f037d99d8b7",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/mealie-recipes/mealie",
+   "fingerprint": "sha256:dc07d30c40b397a09ce2f89ae8678d2eba2818f7c71711fc6306341236dba5be",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/django/django",
+   "fingerprint": "sha256:1f14507f56b4347f31291b0fc461543e7d8217ba03ca8486996bc5d5331a938e",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/ckan/ckan",
+   "fingerprint": "sha256:4d5f42796ca99df01a8f9fa245921998852fa5943eeb252c6c4973260c942df7",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/django/django",
+   "fingerprint": "sha256:9cd32c77b76f03456ea87663699c352ea40663697dc200792118d5a513664f88",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/django/django",
+   "fingerprint": "sha256:d45e332ec224f96d6b3f63277fe217ff6f46e7fffa8e8fe031a51b61940a814c",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/mealie-recipes/mealie",
+   "fingerprint": "sha256:55d52f3358b14261a1e616bb9ce244f2fc210ecddafd55ef513ee7a78126239f",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/DefectDojo/django-DefectDojo",
+   "fingerprint": "sha256:06030c3b3c211ff12960ea07cc6ea9cedc9ac2b37b4f5a464155cdda46383b82",
+   "label": "vero",
+   "seconds": 0
+  },
+  {
+   "repository": "https://github.com/scrapy/scrapy",
+   "fingerprint": "sha256:8ded444ab6e85c22fd619ed7e4e52ed0d7bed6adc365aa0badf0792ac4954b4a",
+   "label": "vero",
+   "seconds": 0
+  }
+ ]
+}

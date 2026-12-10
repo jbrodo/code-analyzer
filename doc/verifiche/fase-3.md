@@ -399,3 +399,27 @@ Il 2026-11-28, con l'immagine di gitleaks costruita dal ramo, `OciExecutor` e il
 Tutti i 15 riescono; l'uscita più grande è di circa 1,3 MiB sui 16 ammessi. La misura è della versione precedente alla correzione dei percorsi saltati, che toglie voci dall'elenco ma non cambia ciò che si analizza. **Il minimo di memoria non è misurato.** Su django-DefectDojo la ricerca sulla storia falliva per memoria (V-F3.10): questa riesce, ma **non risolve quel fallimento**, e l'evidenza lì richiede entrambe.
 
 **Non rimisurato:** quanti dei punti del bacino avrebbero evidenza con le regole nuove (V-F3.10 usava la regola 4).
+
+## V-F3.17 — Riannotazione del terzo pilota
+
+Primo giro consegnato il 2026-11-29, secondo il 2026-12-10 con `--round 2`, che non mostra le risposte del primo (`golden-set/pilota-3.labels.annotatore-1.g1.json` e `.g2.json`; digest del campione coincidente, 30 voci su 30 in entrambi). La soglia di accordo è stata fissata in ADR-0034 («Soglia di accordo della riannotazione») prima di confrontare i due giri. Qui ci sono solo conteggi: nessuna risposta per voce.
+
+| Misura | Primo giro | Secondo giro |
+| --- | --- | --- |
+| «vero» | 23 | 23 |
+| «falso positivo» | 7 | 7 |
+| «non so» | 0 | 0 |
+| Tempo registrato per voce | mediana 8 s, media 9,2 s, massimo 28 s; 7 sotto i 5 s, 21 sotto i 10 s; 4,6 minuti in tutto | mediana 5 s, media 5,9 s, massimo 28 s; 14 sotto i 5 s, 25 sotto i 10 s; 3,0 minuti in tutto |
+
+| Accordo tra i giri | Valore | Soglia |
+| --- | --- | --- |
+| Accordo semplice | 66,7% (20 su 30) | ≥ 85% |
+| Kappa di Cohen | 0,07 | ≥ 0,60 |
+
+Le 10 voci in disaccordo si dividono a metà: 5 da «falso positivo» a «vero» e 5 da «vero» a «falso positivo».
+
+**Esito: non stabile.** Le quote per classe sono identiche nei due giri, ma non le voci a cui vanno. Con 23 «vero» su 30 due giri indipendenti con le stesse quote concordano per caso al 64% circa: l'accordo osservato è appena sopra. Su 30 voci il kappa ha un margine di circa ±0,2, che non avvicina la soglia.
+
+**Cosa ne segue (ADR-0034):** prima della calibrazione si rivedono definizioni e pagina sulle voci in disaccordo; le risposte del primo giro non si correggono. Il dubbio di V-F3.8 (giudizio dato sulla sola presenza del costrutto) non è dimostrato, ma la stabilità che avrebbe potuto escluderlo manca. **La riannotazione è conclusa**: le coppie di V-F3.11–V-F3.13 non hanno più il vincolo di non essere mostrate per questo motivo.
+
+**Decisione finale (`g3`).** Il 2026-12-10 l'utente ha chiesto di dare «vero» alle 10 voci in disaccordo. È registrata a parte in `golden-set/pilota-3.labels.annotatore-1.g3.json`, con `round` 3: le 20 voci concordi tengono la risposta comune, le 10 in disaccordo hanno «vero». Non è un giro di annotazione: non c'è un tempo per voce (`seconds` vale 0) e non entra nel calcolo dell'accordo. È una regola applicata in blocco, non un riesame voce per voce. I file `g1` e `g2` restano come consegnati. Risultato: 28 «vero» e 2 «falso positivo». Come tutte le voci dei pilota, non entra in calibrazione né in test.
