@@ -19,6 +19,8 @@ let queue = Promise.resolve(true);
 let pendingSaves = 0;
 const history = []; // risposte cambiate, per annullarle una alla volta
 let spent = 0;
+let onItem = 0; // tempo in uso sulla voce sullo schermo, da quando è comparsa
+let minMs = 0; // prima risposta a una voce solo dopo questo tempo (--min-seconds)
 let tick = Date.now();
 let lastActivity = Date.now();
 
@@ -49,7 +51,10 @@ function stop(message) {
 
 function count() {
   const now = Date.now();
-  if (document.visibilityState === "visible" && now - lastActivity < IDLE_MS) spent += now - tick;
+  if (document.visibilityState === "visible" && now - lastActivity < IDLE_MS) {
+    spent += now - tick;
+    onItem += now - tick;
+  }
   tick = now;
 }
 for (const event of ["keydown", "pointerdown", "pointermove", "wheel"]) {
@@ -57,6 +62,8 @@ for (const event of ["keydown", "pointerdown", "pointermove", "wheel"]) {
 }
 document.addEventListener("visibilitychange", count);
 setInterval(count, 5000);
+// Durante l'attesa il conto alla rovescia si aggiorna ogni secondo.
+setInterval(() => { if (state && items.length && waiting()) { count(); render(); } }, 1000);
 
 function takeSeconds() {
   count();
@@ -99,6 +106,8 @@ addEventListener("beforeunload", (event) => { if (pendingSaves > 0) event.preven
 
 const answered = () => Object.keys(state.labels).length;
 const locked = () => broken || delivered !== null;
+// Si aspetta solo per la prima risposta: una voce che ne ha già una si può correggere subito.
+const waiting = () => !state.labels[String(items[current].n)] && onItem < minMs;
 
 function render() {
   if (!state) return;
@@ -108,8 +117,12 @@ function render() {
   $("progress").textContent = `${answered()} di ${items.length} con risposta`;
   for (const button of document.querySelectorAll("#answers button")) {
     button.setAttribute("aria-pressed", String(button.dataset.label === label));
-    button.setAttribute("aria-disabled", String(locked() || !readable));
+    button.setAttribute("aria-disabled", String(locked() || !readable || waiting()));
   }
+  const left = Math.ceil((minMs - onItem) / 1000);
+  $("wait").textContent = waiting() && !locked()
+    ? `Si risponde tra ${left} s: prima si legge il codice e si cerca da dove arriva il dato.`
+    : "";
   $("note").readOnly = locked();
   $("previous").setAttribute("aria-disabled", String(current === 0));
   $("next").setAttribute("aria-disabled", String(current === items.length - 1));
@@ -177,6 +190,8 @@ async function loadCode() {
 function show(index, focus = true) {
   current = Math.max(0, Math.min(items.length - 1, index));
   view = "normal";
+  count();
+  onItem = 0;
   const item = items[current];
   $("position").textContent = `Voce ${item.n} di ${items.length} · ${item.repository}`;
   $("title").textContent = `${item.rule} (${item.tool})`;
@@ -218,7 +233,7 @@ function setLabel(key, label) {
 
 // La risposta resta sulla voce: per passare oltre serve un gesto diverso.
 async function answer(label) {
-  if (locked() || !readable) return;
+  if (locked() || !readable || waiting()) return;
   const n = items[current].n;
   const key = String(n);
   const before = state.labels[key] ?? null;
@@ -340,6 +355,7 @@ addEventListener("keydown", (event) => {
 
 api("sample").then((data) => {
   ({ items, state, delivered } = data);
+  minMs = data.min_seconds * 1000;
   $("set").textContent = `· ${data.set} · ${data.annotator}, giro ${data.round}`;
   $("jump").max = String(items.length);
   show(Math.max(0, firstUnanswered()), false);
