@@ -118,3 +118,16 @@ Corregge il difetto del campionamento descritto sopra. **Sostituisce**, per le e
 - I tre pilota non si ridisegnano. Sono stati estratti con la versione precedente del comando, che resta nella storia del repository.
 
 Con i report del corpus il bacino senza punti usati è di **762 punti**; contando i tre pilota ne restano **674** da 15 repository, 474 dai primi cinque (V-F3.15). Valgono per quei report: una nuova scansione può cambiare il bacino. Le circa 600 etichette di calibrazione, test e addestramento iniziale lasciano un margine di 74 per le voci «non so».
+
+### 2026-12-10 — Soglia di accordo della riannotazione (approvata dall'utente il 2026-12-10)
+
+Fissa la soglia prevista in «Pagina corretta e terzo pilota». È stata decisa dopo la consegna del secondo giro del `pilota-3` ma **prima di confrontare i due giri**: nessuno ha visto le risposte di uno dei due giri per sceglierla.
+
+- **Accordo semplice ≥ 85%**: sulle 30 voci, al massimo 4 risposte diverse tra primo e secondo giro.
+- **Kappa di Cohen ≥ 0,60** sulle tre risposte (vero, falso positivo, non so).
+- Un «non so» in uno solo dei due giri conta come disaccordo.
+- Il giro è **stabile** se valgono entrambe le soglie; **non stabile** se l'accordo semplice è sotto l'85%.
+- Se l'accordo semplice raggiunge l'85% ma il kappa resta sotto 0,60, l'esito è **non concluso per classi sbilanciate**: si riportano accordo, kappa e quante risposte ci sono per classe in ciascun giro.
+- Se il giro non è stabile, prima della calibrazione si rivedono definizioni e pagina sulle voci in disaccordo; le risposte del primo giro non si correggono.
+
+Su 30 voci il kappa ha un margine d'errore di circa ±0,2: per questo la soglia non sale oltre 0,60, e da solo non basta quando una classe domina.
