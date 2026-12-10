@@ -13,6 +13,7 @@ Giudizi umani su finding SAST di repository pubblici in Python, per addestrare, 
 | `eval/run.py` | Il comando che applica evidenza, motore, instradamento e misure a un insieme (sotto) |
 | `<insieme>.sample.json` | Le voci da annotare, nell'ordine in cui si annotano (`schemas/golden-sample.schema.json`) |
 | `<insieme>.labels.<annotatore>.g<giro>.json` | Le risposte consegnate (`schemas/golden-labels.schema.json`) |
+| `pilota-3.labels.annotatore-1.g3.json` | Decisione finale sulle voci in disaccordo tra i due giri del `pilota-3`; non è un giro di annotazione (V-F3.17) |
 
 ## Annotare
 
