@@ -125,6 +125,6 @@ L'utente ha scelto di ricavare i file dal commit dentro un container (e non di c
 - Un segreto tolto da un file, che la storia segnala in quel percorso, continua a bloccare quel file.
 - **Non è ancora collegato a un comando:** `ca_plugins.commit_files.scan_commit_files` lo chiamerà DE-04, che deve usare l'immagine ricostruita. Un'immagine precedente ignora la richiesta e la sua uscita è rifiutata.
 
-## Nota del 2026-12-10: basi di confronto con etichette esterne (proposta)
+## Nota del 2026-12-10: basi di confronto con etichette esterne
 
-Se l'utente approva la proposta di ADR-0034 «Etichette esterne per l'addestramento», le basi di confronto di G3.c si costruiscono con le sole etichette dell'utente fuori dal test, non con le etichette di addestramento esterne. Finché non è approvata, vale il punto «Misure del Gate 3» sopra. Il codice di `golden-set/eval/baselines.py` non è ancora cambiato.
+Con la modifica di ADR-0034 «Etichette esterne per l'addestramento», approvata dall'utente il 2026-12-10, le basi di confronto di G3.c si costruiscono con le sole etichette dell'utente fuori dal test, non con le etichette di addestramento esterne. Sostituisce, per questo aspetto, il punto «Misure del Gate 3» sopra. Il codice di `golden-set/eval/baselines.py` non è ancora cambiato.

@@ -51,6 +51,6 @@ Consultazione del 2026-12-10, sulle fonti pubbliche. Conteggi dichiarati dagli a
 
 **Nessuna fonte pone la domanda di ADR-0034 sui finding di bandit e semgrep in progetti ordinari.** Tutte descrivono vulnerabilità, non finding: un finding senza corrispondenza non è un falso positivo verificato. Manca soprattutto il caso 2 di ADR-0034, il costrutto presente ma innocuo (hash per una cache, subprocess con argomenti fissi, numeri casuali non usati per segreti), tipico di regole come B324, B311 e B603.
 
-**Conclusione:** le fonti esterne non sostituiscono calibrazione e test, che misurano l'accordo con l'utente sul corpus. Possono sostituire le circa 300 etichette di addestramento iniziale. Proposta in ADR-0034, «Etichette esterne per l'addestramento» (da approvare), con le basi di confronto di G3.c costruite senza etichette esterne. Non risolvono il requisito di 60 voci della classe meno frequente nel test.
+**Conclusione:** le fonti esterne non sostituiscono calibrazione e test, che misurano l'accordo con l'utente sul corpus. Possono sostituire le circa 300 etichette di addestramento iniziale. Proposta in ADR-0034, «Etichette esterne per l'addestramento» (approvata il 2026-12-10), con le basi di confronto di G3.c costruite senza etichette esterne. Non risolvono il requisito di 60 voci della classe meno frequente nel test.
 
 Questa ricognizione non modifica il terzo pilota, il protocollo, le soglie del gate o la decisione di limitare il Gate 3 a Python. Non mostra né anticipa giudizi sulle voci del pilota.

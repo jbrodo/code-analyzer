@@ -119,13 +119,13 @@ Corregge il difetto del campionamento descritto sopra. **Sostituisce**, per le e
 
 Con i report del corpus il bacino senza punti usati è di **762 punti**; contando i tre pilota ne restano **674** da 15 repository, 474 dai primi cinque (V-F3.15). Valgono per quei report: una nuova scansione può cambiare il bacino. Le circa 600 etichette di calibrazione, test e addestramento iniziale lasciano un margine di 74 per le voci «non so».
 
-### 2026-12-10 — Etichette esterne per l'addestramento (proposta, da approvare)
+### 2026-12-10 — Etichette esterne per l'addestramento (approvata dall'utente il 2026-12-10)
 
-**Stato: proposta.** Non vale finché l'utente non la approva qui con una data. Non tocca i tre pilota né la loro riannotazione.
+Non tocca i tre pilota né la loro riannotazione.
 
 Motivo: delle circa 630 etichette previste, 300 servono solo a cominciare l'addestramento. La ricognizione in `doc/verifiche/corpus-esterni.md` (aggiornata il 2026-12-10) non trova corpus esterni che possano sostituire calibrazione o test, ma trova etichette umane riusabili per addestrare.
 
-Proposto:
+Deciso:
 - **Calibrazione e test non cambiano.** Domanda, definizioni, annotatore (D3-01), campione, dimensioni, separazione per repository e soglie del Gate 3 restano quelle sopra. Nessuna etichetta esterna entra in calibrazione o test, né in un loro conteggio.
 - **L'addestramento può usare etichette esterne**, in un insieme a parte (`esterno-<fonte>`), mai mescolato con quelli dell'utente. D3-01 vale per il golden set: le etichette esterne non sono golden set e non si mostrano a chi annota.
 - **Fonte ammessa per prima: RealVuln, Python**, fissato a un commit. Le sue etichette sono date da persone. Sul commit fissato si eseguono i plugin SAST del prodotto con gli stessi filtri di `sampling.json`; un finding prende l'etichetta della voce del catalogo che gli corrisponde (percorso, CWE, riga entro la tolleranza della fonte): «vero» per una vulnerabilità, «falso positivo» per una voce dichiarata sicura. **Un finding senza corrispondenza si scarta**: l'assenza dal catalogo non dice che sia innocuo. Le corrispondenze ambigue si scartano.
