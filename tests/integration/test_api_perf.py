@@ -127,6 +127,17 @@ def test_the_finding_list_at_the_volume_of_saleor(env: Env) -> None:
     median, _ = timed(env, f"/v1/findings/{detail_id}")
     table.append(("dettaglio di un finding", median))
 
+    # una parziale che non ha visto metà dei finding: la lista li conserva tutti (ADR-0018)
+    half = make_report(
+        build_findings(VOLUME // 2), started=T0 + timedelta(minutes=10), status="partial"
+    )
+    assert env.post(half).status_code == 201
+    for name, params in cases[:3]:
+        median, page = timed(env, path, **params)
+        table.append((f"dopo una parziale: {name}", median))
+        if not params.keys() - {"limit"}:
+            assert page["total"] == VOLUME
+
     for name, seconds in table:
         print(f"{name:<48} {seconds * 1000:8.0f} ms")
     print(json.dumps({"volume": VOLUME, "ingest_seconds": round(ingest_seconds, 1)}))

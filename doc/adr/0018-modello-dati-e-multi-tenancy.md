@@ -70,7 +70,7 @@ I modelli SQLAlchemy vivono in `ca_api` (`ca_core` non importa SQLAlchemy, ADR-0
 - La **scansione corrente** di un repository è la più recente, per ora di inizio, tra quelle di tipo `full` sul branch principale. L'elenco dei finding di un repository è l'insieme dei finding con un'occorrenza nella scansione corrente, più quelli risolti se richiesti dal filtro.
 - `first_seen` è l'inizio della prima scansione `full` sul branch principale che contiene il finding; `last_seen` dell'ultima. Li scrive solo l'ingestione; i valori presenti nel report non si usano.
 - Una scansione di PR crea occorrenze, e se serve la riga del finding, ma non sposta `first_seen`, `last_seen` né lo stato: ciò che esiste solo in una PR non è ancora un problema del repository. Un finding visto solo in PR ha `first_seen` nullo nel database e nell'API compare solo dentro quella scansione.
-- Un finding diventa `risolto` quando manca dalla scansione corrente, era presente nella precedente, **e** la scansione corrente è `complete`. Una scansione `partial` aggiunge e aggiorna, ma non risolve nulla: un plugin fallito non ha visto i propri finding.
+- Un finding diventa `risolto` quando manca dalla scansione corrente, era presente nella precedente, **e** la scansione corrente è `complete`. *(Emendato il 2026-12-20, in fondo.)* Una scansione `partial` aggiunge e aggiorna, ma non risolve nulla: un plugin fallito non ha visto i propri finding.
 - Un finding `risolto` che ricompare torna `aperto`, conserva `first_seen` e lascia un evento. `risolto` lo assegna solo l'ingestione, mai un utente.
 - Un report caricato in ritardo (più vecchio della scansione corrente) si registra con le sue occorrenze ma non cambia la scansione corrente né gli stati.
 
@@ -121,3 +121,17 @@ ADR-0016 elenca tre parti per `POST /v1/scans`. Il grafo dei moduli è una quart
 - Il report della CLI e la risposta dell'API usano lo stesso schema `Finding` con `id` diversi: i consumatori non devono confrontare gli `id` tra le due fonti. C-08 lo scrive nella descrizione del campo.
 - Lo stato dei finding sul server e l'esito del gate in CI possono divergere, per la regola "il gate non legge il server". La UI deve dire, per un finding accettato sul server, che il gate della CI non ne tiene conto (U-01).
 - A-17 aggiorna §4.3: tabelle della Fase 2, `finding_events`, fase delle altre.
+
+## Emendamento del 2026-12-20: finding non visti da una scansione parziale
+
+Due difetti provati con scansioni in sequenza sul branch principale, e un finding dello strumento che fallisce nella seconda. Dopo la scansione parziale il finding spariva dall'elenco pur essendo `aperto`, perché l'elenco era fatto delle sole occorrenze della scansione corrente. Se poi veniva corretto restava `aperto` per sempre, perché `risolto` si assegnava confrontando con la sola scansione precedente, che non lo conteneva.
+
+Le regole diventano:
+
+- **Elenco con scansione corrente `partial`:** i finding visti almeno una volta sul branch principale e non `risolto`. Per quelli che la parziale non contiene, livello, posizione ed eccezioni del repository sono dell'ultima scansione del branch principale che li ha visti; non sono mai nuovi. Se la conservazione ha cancellato quella scansione, valgono i campi descrittivi del finding.
+- **Elenco con scansione corrente `complete`, o con `scan`:** come prima, le occorrenze di quella scansione.
+- **`risolto`:** una scansione corrente `complete` risolve ogni finding del branch principale non ancora `risolto` che non contiene, non solo quelli della scansione precedente. Un finding visto solo in una PR non ha `first_seen` e non si tocca.
+
+Una parziale conserva tutti i finding che non contiene, anche quelli di uno strumento riuscito: potrebbero essere corretti davvero, ma lo dice la prossima scansione completa. È la scelta prudente, e la fascia della UI dichiara già che la scansione è parziale.
+
+Nessuna migrazione: i finding rimasti sospesi si chiudono alla prima scansione completa di ciascun repository.
