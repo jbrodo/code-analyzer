@@ -1,0 +1,332 @@
+{
+ "version": 1,
+ "set": "pilota-4",
+ "language": "python",
+ "sampling": {
+  "seed": "pilota-4",
+  "cap_per_repository_and_rule": 20,
+  "excluded_rules": [
+   "B101",
+   "B105",
+   "B106",
+   "B107",
+   "B401",
+   "B402",
+   "B403",
+   "B404",
+   "B405",
+   "B406",
+   "B407",
+   "B408",
+   "B409",
+   "B410",
+   "B411",
+   "B412",
+   "B413",
+   "B415"
+  ],
+  "pool_size": 674
+ },
+ "items": [
+  {
+   "repository": "https://github.com/django/django",
+   "commit": "f16e25dcb9fe55734ba4ea2b00ac34405b7df74a",
+   "tool": "semgrep",
+   "rule_id": "ca-py-sql-string-building",
+   "path": "django/db/backends/sqlite3/introspection.py",
+   "start_line": 92,
+   "end_line": 92,
+   "fingerprint": "sha256:6c5663df0d7dfd7829a47db3d60a7ddc4db3272e9fa577f1bd98d8ed4dc4920b"
+  },
+  {
+   "repository": "https://github.com/DefectDojo/django-DefectDojo",
+   "commit": "cd0a4483a224707f72a0fc3112359089c1446b55",
+   "tool": "bandit",
+   "rule_id": "B703",
+   "path": "dojo/finding/ui/forms.py",
+   "start_line": 91,
+   "end_line": 91,
+   "fingerprint": "sha256:b112982930815475e0ae265f1c6a30140a7402ac3411fbc3268d0bbbd67bffff"
+  },
+  {
+   "repository": "https://github.com/wagtail/wagtail",
+   "commit": "99924bbfbfd5075f9d603771981111ffd9e4a1c1",
+   "tool": "bandit",
+   "rule_id": "B308",
+   "path": "wagtail/rich_text/__init__.py",
+   "start_line": 97,
+   "end_line": 97,
+   "fingerprint": "sha256:a5e778a20d3ac0ff13a6d5a6b743122643203be2cee211fd40fdadaabf53be61"
+  },
+  {
+   "repository": "https://github.com/indico/indico",
+   "commit": "a42252ead3509f9b31db0691cc9af899ab18416e",
+   "tool": "bandit",
+   "rule_id": "B607",
+   "path": "bin/maintenance/dump_url_map.py",
+   "start_line": 23,
+   "end_line": 23,
+   "fingerprint": "sha256:8d5224ef03d7518e68710b6e8c4976623e326f1a9d592d61b63ed9b8057eccbb"
+  },
+  {
+   "repository": "https://github.com/saleor/saleor",
+   "commit": "441357f16bac9cf38005b9447508a7cdfb80cc72",
+   "tool": "semgrep",
+   "rule_id": "ca-py-sql-string-building",
+   "path": "saleor/discount/models.py",
+   "start_line": 477,
+   "end_line": 480,
+   "fingerprint": "sha256:0fc3e1e3c6ff4c51d658c0de17b7689be95dcafe514956e82b292a5d148a7596"
+  },
+  {
+   "repository": "https://github.com/django/django",
+   "commit": "f16e25dcb9fe55734ba4ea2b00ac34405b7df74a",
+   "tool": "bandit",
+   "rule_id": "B611",
+   "path": "django/db/models/sql/compiler.py",
+   "start_line": 481,
+   "end_line": 481,
+   "fingerprint": "sha256:617df621df06c39d8d5c88dc2b5835a646bce1ed99c6477feb78f7bb89e37b1a"
+  },
+  {
+   "repository": "https://github.com/netbox-community/netbox",
+   "commit": "4cfaa8f7b45fc2e8bf95309909880c70e80bef64",
+   "tool": "bandit",
+   "rule_id": "B110",
+   "path": "netbox/core/checks.py",
+   "start_line": 156,
+   "end_line": 157,
+   "fingerprint": "sha256:8d8c93c022cc5860e5af008a8f7cb3dae0906e20fec802c5da65a39ce77fc4a2"
+  },
+  {
+   "repository": "https://github.com/netbox-community/netbox",
+   "commit": "4cfaa8f7b45fc2e8bf95309909880c70e80bef64",
+   "tool": "bandit",
+   "rule_id": "B102",
+   "path": "netbox/extras/models/mixins.py",
+   "start_line": 43,
+   "end_line": 43,
+   "fingerprint": "sha256:b4b293cf6c19b91621396dffbb92f90379e94d667eebb32d242c0822c70f79ae"
+  },
+  {
+   "repository": "https://github.com/wagtail/wagtail",
+   "commit": "99924bbfbfd5075f9d603771981111ffd9e4a1c1",
+   "tool": "bandit",
+   "rule_id": "B703",
+   "path": "wagtail/admin/views/page_privacy.py",
+   "start_line": 58,
+   "end_line": 59,
+   "fingerprint": "sha256:d7999c8fda209b6fd2bfbfa94148751636bb308021dd47fd588c8ec57fa74d10"
+  },
+  {
+   "repository": "https://github.com/django/django",
+   "commit": "f16e25dcb9fe55734ba4ea2b00ac34405b7df74a",
+   "tool": "bandit",
+   "rule_id": "B703",
+   "path": "django/template/defaultfilters.py",
+   "start_line": 185,
+   "end_line": 186,
+   "fingerprint": "sha256:1ce9926ea77c6e028730b77cdc088f58dc43e7e7d5861e8067f29c61bc888c72"
+  },
+  {
+   "repository": "https://github.com/indico/indico",
+   "commit": "a42252ead3509f9b31db0691cc9af899ab18416e",
+   "tool": "bandit",
+   "rule_id": "B603",
+   "path": "bin/maintenance/build-assets.py",
+   "start_line": 240,
+   "end_line": 240,
+   "fingerprint": "sha256:ce639ce16616b73eb433be42d725a13c0d08e994011b3dfed79488891e1b9a11"
+  },
+  {
+   "repository": "https://github.com/netbox-community/netbox",
+   "commit": "4cfaa8f7b45fc2e8bf95309909880c70e80bef64",
+   "tool": "bandit",
+   "rule_id": "B703",
+   "path": "netbox/utilities/templatetags/builtins/filters.py",
+   "start_line": 198,
+   "end_line": 198,
+   "fingerprint": "sha256:b5189b1ae235ef68a608018ee4a3266384d9ffc552ad77506daf1c56b53a0f9a"
+  },
+  {
+   "repository": "https://github.com/DefectDojo/django-DefectDojo",
+   "commit": "cd0a4483a224707f72a0fc3112359089c1446b55",
+   "tool": "semgrep",
+   "rule_id": "ca-py-sql-string-building",
+   "path": "dojo/auditlog/backfill.py",
+   "start_line": 268,
+   "end_line": 268,
+   "fingerprint": "sha256:0954e8ffcd6217b515064040e1ca5cf1f24ddde8af02f160bd6a46671845e345"
+  },
+  {
+   "repository": "https://github.com/DefectDojo/django-DefectDojo",
+   "commit": "cd0a4483a224707f72a0fc3112359089c1446b55",
+   "tool": "semgrep",
+   "rule_id": "ca-py-sql-string-building",
+   "path": "dojo/db_migrations/0274_finding_sla_expiration_index.py",
+   "start_line": 51,
+   "end_line": 51,
+   "fingerprint": "sha256:2ef5458990305d66ba6bd6846bf03fddd667d082effe85c5ce7a4e05ee022466"
+  },
+  {
+   "repository": "https://github.com/ckan/ckan",
+   "commit": "3e9afe078125182454c36c8adfc96f545d119553",
+   "tool": "semgrep",
+   "rule_id": "ca-py-sql-string-building",
+   "path": "ckanext/datastore/backend/postgres.py",
+   "start_line": 1397,
+   "end_line": 1397,
+   "fingerprint": "sha256:9e05e5cdb531599a507fed8e4e222c142840888b3cff9608b0b55aea18f0bd05"
+  },
+  {
+   "repository": "https://github.com/indico/indico",
+   "commit": "a42252ead3509f9b31db0691cc9af899ab18416e",
+   "tool": "bandit",
+   "rule_id": "B301",
+   "path": "bin/utils/db_log.py",
+   "start_line": 43,
+   "end_line": 43,
+   "fingerprint": "sha256:cc6c0c6ed30f5aa10c00578725a79b0df06e2f95100e5ddd5a12d123036bbdb5"
+  },
+  {
+   "repository": "https://github.com/saleor/saleor",
+   "commit": "441357f16bac9cf38005b9447508a7cdfb80cc72",
+   "tool": "bandit",
+   "rule_id": "B311",
+   "path": "saleor/core/development/random_data.py",
+   "start_line": 1666,
+   "end_line": 1666,
+   "fingerprint": "sha256:0dba9ca649b837c3fd683e270bb66e3b2986a049732306f8fd2f7377eec0c158"
+  },
+  {
+   "repository": "https://github.com/mealie-recipes/mealie",
+   "commit": "c87f20d1293b6e7732afe1b25d07ed79152b75a8",
+   "tool": "bandit",
+   "rule_id": "B608",
+   "path": "mealie/alembic/versions/2025-07-11-20.17.10_d7b3ce6fa31a_empty_migration_to_fix_food_flag_data.py",
+   "start_line": 29,
+   "end_line": 30,
+   "fingerprint": "sha256:ef7d027fd14a434767e892b598b12893bb5dec226ef73ef1749306ed7666feff"
+  },
+  {
+   "repository": "https://github.com/netbox-community/netbox",
+   "commit": "4cfaa8f7b45fc2e8bf95309909880c70e80bef64",
+   "tool": "semgrep",
+   "rule_id": "ca-py-sql-string-building",
+   "path": "netbox/utilities/migration.py",
+   "start_line": 146,
+   "end_line": 146,
+   "fingerprint": "sha256:be3d4618b588093826408aa3a75fb0aac6d99404dc34862740c3fd006162029b"
+  },
+  {
+   "repository": "https://github.com/netbox-community/netbox",
+   "commit": "4cfaa8f7b45fc2e8bf95309909880c70e80bef64",
+   "tool": "bandit",
+   "rule_id": "B608",
+   "path": "netbox/utilities/mptt_to_ltree.py",
+   "start_line": 144,
+   "end_line": 145,
+   "fingerprint": "sha256:f287ca8b54fb1cf733727dd5eec8f8283fb8caea406b4961cc78a371a494ba85"
+  },
+  {
+   "repository": "https://github.com/django/django",
+   "commit": "f16e25dcb9fe55734ba4ea2b00ac34405b7df74a",
+   "tool": "bandit",
+   "rule_id": "B608",
+   "path": "django/db/backends/sqlite3/operations.py",
+   "start_line": 394,
+   "end_line": 395,
+   "fingerprint": "sha256:71e557d31ea91342368f02401add419ca93f1d5a52ebb79d1cbdcbde5eefa361"
+  },
+  {
+   "repository": "https://github.com/netbox-community/netbox",
+   "commit": "4cfaa8f7b45fc2e8bf95309909880c70e80bef64",
+   "tool": "bandit",
+   "rule_id": "B113",
+   "path": "netbox/extras/dashboard/widgets.py",
+   "start_line": 381,
+   "end_line": 382,
+   "fingerprint": "sha256:c7527bda7beb5adbef11eadf7dbd93fa5ac99dd0f0bd6a90cbc523733c35e7b2"
+  },
+  {
+   "repository": "https://github.com/indico/indico",
+   "commit": "a42252ead3509f9b31db0691cc9af899ab18416e",
+   "tool": "bandit",
+   "rule_id": "B307",
+   "path": "indico/modules/events/export.py",
+   "start_line": 509,
+   "end_line": 509,
+   "fingerprint": "sha256:eb9c68a545a05754606a98b71a47681416e8f2c9a857ba8934de44ccebf83dab"
+  },
+  {
+   "repository": "https://github.com/saleor/saleor",
+   "commit": "441357f16bac9cf38005b9447508a7cdfb80cc72",
+   "tool": "bandit",
+   "rule_id": "B113",
+   "path": ".semgrep/security/requests/no-use-requests-lib.py",
+   "start_line": 38,
+   "end_line": 38,
+   "fingerprint": "sha256:62bce5dbb51d35590d3afbd979782b9fb90490b52289079cce29cea130c85d42"
+  },
+  {
+   "repository": "https://github.com/paperless-ngx/paperless-ngx",
+   "commit": "35b0439195bbdb87a6d519152e6782abe0720c3b",
+   "tool": "semgrep",
+   "rule_id": "ca-py-sql-string-building",
+   "path": "src/paperless_ai/vector_store.py",
+   "start_line": 224,
+   "end_line": 224,
+   "fingerprint": "sha256:eb52ae5b53e0a5596148d2c0af39921afb3ff35edbe6585c7e44ae25a028db80"
+  },
+  {
+   "repository": "https://github.com/django/django",
+   "commit": "f16e25dcb9fe55734ba4ea2b00ac34405b7df74a",
+   "tool": "semgrep",
+   "rule_id": "ca-py-pickle-load",
+   "path": "django/core/cache/backends/filebased.py",
+   "start_line": 152,
+   "end_line": 152,
+   "fingerprint": "sha256:e266bd1d8a8ac119ee01b806b998c31a8c77aa50f387f4a731bf0d40cc7c3f1d"
+  },
+  {
+   "repository": "https://github.com/django/django",
+   "commit": "f16e25dcb9fe55734ba4ea2b00ac34405b7df74a",
+   "tool": "bandit",
+   "rule_id": "B110",
+   "path": "django/apps/config.py",
+   "start_line": 163,
+   "end_line": 164,
+   "fingerprint": "sha256:9dfca685cb9e74b5471b0ba6eb48c596e68bd7e58874ac08a3647cb617aaa631"
+  },
+  {
+   "repository": "https://github.com/django/django",
+   "commit": "f16e25dcb9fe55734ba4ea2b00ac34405b7df74a",
+   "tool": "bandit",
+   "rule_id": "B310",
+   "path": "scripts/pr_quality/check_pr.py",
+   "start_line": 105,
+   "end_line": 105,
+   "fingerprint": "sha256:75123f6cd23fc78b7b23f8a1c0aef61c43b124ed616190b3b177335a51404f2a"
+  },
+  {
+   "repository": "https://github.com/mealie-recipes/mealie",
+   "commit": "c87f20d1293b6e7732afe1b25d07ed79152b75a8",
+   "tool": "bandit",
+   "rule_id": "B608",
+   "path": "mealie/alembic/versions/2023-02-14-20.45.41_5ab195a474eb_add_normalized_search_properties.py",
+   "start_line": 74,
+   "end_line": 74,
+   "fingerprint": "sha256:91826da1785a32eb8a29dba0d28661d55cc386e06d93c54831baa4eb38b23e97"
+  },
+  {
+   "repository": "https://github.com/django/django",
+   "commit": "f16e25dcb9fe55734ba4ea2b00ac34405b7df74a",
+   "tool": "bandit",
+   "rule_id": "B703",
+   "path": "django/template/defaultfilters.py",
+   "start_line": 213,
+   "end_line": 214,
+   "fingerprint": "sha256:95c527df8c17732b7150cd368416d84a9846367012ba549f77a50752670b7d7e"
+  }
+ ]
+}
