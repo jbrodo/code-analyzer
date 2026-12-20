@@ -13,6 +13,10 @@ paths:
     - tests/fixtures/**
     - tests/integration/semgrep_rule_cases/**
     - packages/ca-plugins/src/ca_plugins/builtin/*/fixtures/**
+    # Skill di terze parti, installate e fissate da `skills-lock.json`: non sono codice del prodotto
+    # e non si modificano a mano. Decisione dell'utente del 2026-12-20.
+    - .agents/**
+    - .claude/skills/**  # collegamenti alle skill di `.agents/`: senza, la scansione sarebbe parziale
 licenses:
   distributed_product: true
   forbidden:
