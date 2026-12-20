@@ -476,6 +476,8 @@ Il contratto è `schemas/openapi.json`, generato dal codice e verificato in CI (
 | GET | `/v1/repositories/{id}/graph` | Grafo moduli | lettore |
 | GET | `/v1/me`, `/v1/service-context`, `/v1/health` | Identità e ruoli; contesto del servizio per la pipeline; salute | utente; pipeline; nessuno |
 
+Definiti per l'MVP e non ancora realizzati (ADR-0029, emendamento del 2026-12-20): `GET /v1/findings`, `GET /v1/overview`, `GET /v1/repositories/{id}/overview`, `GET /v1/trend`.
+
 Non in Fase 2: `POST /v1/findings/{id}/agents/run` e i webhook (Fase 3). Il server non avvia scansioni (ADR-0016).
 
 Autenticazione: OIDC per utenti (client pubblico con PKCE, token in memoria); OIDC dei provider CI per le pipeline (nessun token a lunga durata); quattro ruoli (`lettore`, `triage`, `approvatore`, `amministratore`) e il tenant dall'emittente (ADR-0019).
@@ -682,7 +684,7 @@ Piano di lavoro: `doc/plan/fase-3.md`. Il gate è precisato in ADR-0034 (D3-02, 
 ### Fase 4 — Scala e plugin
 
 - [ ] SDK plugin pubblico + registry firmato
-- [ ] Dashboard portfolio
+- [ ] Dashboard portfolio — ingresso, panoramica, riepilogo del repository e andamento sono anticipati nell'MVP (decisione dell'utente del 2026-12-20, ADR-0029, emendamento); qui resta il resto
 - [ ] Linguaggi: Java/Kotlin, Go, C#, Rust
 - [ ] Ricostruzione dell'architettura (codice + Helm/K8s/Kustomize/Terraform/CI), export C4
 - [ ] Packaging SaaS (multi-tenant) e self-hosted (Helm, bundle feed offline)

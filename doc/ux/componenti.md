@@ -109,4 +109,4 @@ Ogni componente elenca struttura, stati e i criteri di `doc/ux/accessibilita.md`
 
 ## Cosa non c'è
 
-Grafici, indicatori numerici in evidenza, schede riassuntive, icone di categoria, avatar, notifiche a comparsa che spariscono da sole. Se una vista della Fase 2 sembra averne bisogno, sta uscendo dal perimetro di D2-15.
+Grafici, indicatori numerici in evidenza, schede riassuntive, icone di categoria, avatar, notifiche a comparsa che spariscono da sole. Se una vista della Fase 2 sembra averne bisogno, sta uscendo dal perimetro di D2-15. Dal 2026-12-20 fanno eccezione i grafici e i conteggi della panoramica, con le regole di `fase-2.md`, sezione 7.

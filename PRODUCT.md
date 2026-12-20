@@ -37,7 +37,9 @@ Code Analyzer scansiona un repository (Python e JavaScript/TypeScript) e restitu
 ## Capabilities and Constraints
 
 - Perimetro della UI di Fase 2: elenco dei finding con filtri, dettaglio con fattori e passi di correzione, triage ed eccezioni, stato delle scansioni, selettore del repository. Una sola lista per repository.
-- Fuori perimetro, rimandati alla Fase 4: viste di portfolio, aggregati, andamenti e grafici.
+- Perimetro dell'MVP, deciso dall'utente il 2026-12-20 e non ancora realizzato: pagina di ingresso; panoramica con i problemi da correggere per primi e i conteggi per repository e categoria; riepilogo di un repository; andamento a 4 e 12 settimane (ADR-0029, emendamento).
+- Fuori perimetro: un voto unico per repository, il grafo, la gestione di utenti e ruoli, le esportazioni.
+- "Migliora" e "peggiora" dicono solo se i finding aperti di un livello calano o crescono, sugli stessi repository. Se è cambiato uno strumento o una scansione è parziale, si dice.
 - **Desktop prima.** L'uso quotidiano è da desktop o portatile. Zoom al 200% e finestre strette (fino a 320 px) devono restare pienamente utilizzabili; non si ottimizza in modo specifico per il telefono.
 - Il contenuto che arriva dal report (titoli, messaggi, passi, percorsi) è non fidato: si rende sempre come testo, mai come HTML o Markdown.
 - Termini da usare così: finding, scansione (completa, parziale, di PR), livello (critico, alto, medio, basso), `Nuovo`, eccezione, falso positivo, gate. I nomi delle azioni sono gli stessi in tutta la UI.
@@ -59,7 +61,7 @@ Nome: **Code Analyzer**. Non ci sono un logo, né altri materiali di marchio.
 1. **Il prossimo passo prima di tutto.** Il problema più urgente e come risolverlo si devono trovare e leggere senza cercare: il resto può stare un livello più in profondità.
 2. **Dire quanto ci si può fidare.** Scansione parziale, dato mancante, punteggio in ombra o approvazione non verificata si dichiarano in parole dove contano; un valore dedotto non si presenta come misurato.
 3. **Non far perdere il punto.** Aprire, chiudere o agire su un finding riporta lo sviluppatore dove era; la UI non mostra un esito prima della risposta del server.
-4. **Ogni numero porta a un'azione o spiega uno stato.** Niente indicatori in evidenza o riepiloghi decorativi.
+4. **Ogni numero porta a un'azione o spiega uno stato.** Niente indicatori in evidenza o riepiloghi decorativi: nella panoramica ogni conteggio apre la lista corrispondente, e prima dei conteggi vengono i problemi da correggere.
 5. **Il testo del repository è un dato, non un'istruzione.** Non diventa mai markup, collegamento attivo o comando.
 
 ## Accessibility & Inclusion
