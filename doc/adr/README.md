@@ -32,7 +32,7 @@ Decisioni necessarie prima di implementare la Fase 1 (`doc/PROJECT.md` §13) e, 
 | [0026](0026-plugin-qualita-iac-coverage.md) | Plugin di qualità, IaC e coverage | Accettato (2026-11-18) | No |
 | [0027](0027-integrazioni-ci.md) | Integrazioni CI | Proposto (pubblicazione ferma) | Sì: D2-13 presa il 2026-11-17, D2-12 rimandata |
 | [0028](0028-catalogo-servizi.md) | Catalogo servizi | Accettato | Presa il 2026-11-16 (D2-04) |
-| [0029](0029-ui-elenco-finding-perimetro-e-dati.md) | UI dell'elenco finding: perimetro e dati | Accettato (2026-11-18) | Sì, D2-15: presa il 2026-11-17 (perimetro confermato) |
+| [0029](0029-ui-elenco-finding-perimetro-e-dati.md) | UI dell'elenco finding: perimetro e dati | Accettato (2026-11-18) | Sì, D2-15: presa il 2026-11-17 (perimetro confermato); allargata il 2026-12-20 a panoramica e andamento |
 | [0030](0030-componenti-server-e-object-storage.md) | Componenti del server e object storage | Accettato | Presa il 2026-11-16 (D2-07) |
 | [0031](0031-variante-predefinita-esito-gate-2.md) | Variante di scoring predefinita: esito del Gate 2 | Accettato (2026-11-27) | Sì, §18: presa il 2026-11-27 |
 | [0032](0032-licenza-del-prodotto.md) | Licenza del prodotto | Accettato (2026-11-27) | Sì, presa il 2026-11-27 |
@@ -76,7 +76,7 @@ Numerazione di `.claude/agents/architect.md`.
 
 | Lacuna | Fase |
 | --- | --- |
-| 1 Dashboard (UI elenco finding) | 2, risolta da ADR-0029; portfolio in 4 |
+| 1 Dashboard (UI elenco finding) | 2, risolta da ADR-0029; panoramica e andamento nell'MVP (emendamento del 2026-12-20); resto del portfolio in 4 |
 | 2 API insufficienti per la UI | 2, risolta da ADR-0029 e dalle route di C-08 |
 | 3 RBAC | 2, risolta da ADR-0019 |
 | 4 Scoring ombra | 2, risolta da ADR-0021 |

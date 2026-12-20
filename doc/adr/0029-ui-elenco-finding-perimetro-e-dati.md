@@ -1,7 +1,7 @@
 # ADR-0029: UI dell'elenco finding, perimetro e dati
 
 - Stato: Accettato il 2026-11-18. Il perimetro proposto è stato confermato dall'utente il 2026-11-17 (D2-15). Le prove sono nel codice: i contratti C-01 e C-08, le viste W-04..W-07 e i test di accessibilità W-08
-- Data: 2026-11-13
+- Data: 2026-11-13; emendato il 2026-12-20 (panoramica e andamento nell'MVP, in fondo), con contratti da realizzare
 - Decisione umana richiesta: sì, D2-15 per il perimetro
 - Riferimenti: §1, §4.1, §9.2, §13; ADR-0016, 0017, 0018; `doc/ux/fase-2.md` (U-01); lacune 1 e 2 del piano
 
@@ -14,6 +14,8 @@ Questo ADR fissa quali endpoint e quali campi servono alle viste di U-01. La for
 ## Perimetro
 
 Entrano in Fase 2 le viste di U-01: repository, lista dei finding, dettaglio, triage ed eccezioni, scansioni e stato della scansione.
+
+*(Emendato il 2026-12-20: aggregati, andamento e viste su più repository entrano nell'MVP; vedi in fondo.)*
 
 Restano fuori: aggregati, trend, grafici, viste su più repository, vista del grafo, gestione di utenti e ruoli. Proposta per le due domande di U-01, da confermare con D2-15:
 
@@ -51,7 +53,7 @@ Tutti sotto `/v1`, autenticati (ADR-0019), nel tenant dell'identità (ADR-0018).
 - **Predefiniti.** Nessun filtro implicito sul server: "aperti e in corso" è il predefinito della UI, che lo mette nella richiesta. Un consumatore dell'API senza filtri riceve tutto.
 - **Ordinamento.** Parametro `sort`. Predefinito `impact`: livello attivo dal più grave, poi i nuovi prima degli esistenti, poi prima rilevazione dalla più recente, poi `id`, così l'ordine è totale e stabile. Altri valori: `first_seen`, `path`, `score_a`, `score_b`. Dopo il Gate 2, dentro un livello `impact` userà il punteggio della variante predefinita: è una modifica del significato di un valore esistente e va annunciata come tale (ADR-0017).
 - **Paginazione.** A cursore: `limit` (predefinito 50, massimo 200) e `cursor` opaco. La risposta porta `items` e `next_cursor`, nullo all'ultima pagina. Il cursore vale per la stessa combinazione di filtri e ordinamento; altrimenti è un errore di validazione. Nessuna paginazione a numero di pagina: l'elenco cambia a ogni ingestione.
-- **Conteggi.** La risposta porta `total`, il numero di finding con i filtri attivi, e `total_new`. Sono conteggi della lista richiesta. Nessun conteggio per livello o per categoria: sarebbero i primi aggregati, e sono della Fase 4.
+- **Conteggi.** La risposta porta `total`, il numero di finding con i filtri attivi, e `total_new`. Sono conteggi della lista richiesta. Nessun conteggio per livello o per categoria: sarebbero i primi aggregati, e sono della Fase 4. *(Emendato il 2026-12-20: i conteggi stanno in `GET /overview`, non in questa risposta.)*
 - **Forma breve.** Un elemento della lista ha i campi della tabella di U-01 più `id` e `fingerprint`: livello e sua origine, titolo, regola, categoria, strumenti, posizione, stato con l'origine dell'eccezione, `new`, prima e ultima rilevazione, owner, punteggio e livello delle due varianti in ombra. Evidenze, fattori e passi di correzione stanno solo nel dettaglio.
 
 B-08 misura i tempi di risposta su un volume pari al pilota più grande. Se `total` risultasse troppo costoso, la regola di ripiego è un conteggio esatto fino a una soglia in configurazione e "almeno N" oltre, dichiarato da un campo booleano.
@@ -106,3 +108,91 @@ L'estensione del contratto dei plugin (testo di aiuto nelle regole, versione cor
 - La lista non offre conteggi per livello o categoria: i filtri della UI non mostrano quanti finding nasconde ciascun valore. È il prezzo di non introdurre aggregati prima della Fase 4.
 - Finché gli adattatori non lasciano passare il testo di aiuto, "Come risolvere" è vuoto per quasi tutti i finding: i plugin nuovi (P-01..P-05) nascono con il testo, quelli della Fase 1 si aggiornano in un task da aggiungere al piano dopo A-16.
 - Se D2-15 allarga il perimetro, ogni vista aggiunta torna qui prima di C-08.
+
+## Emendamento del 2026-12-20: panoramica e andamento nell'MVP
+
+**Decisione dell'utente (2026-12-20).** L'MVP comprende, oltre all'analisi, una pagina di ingresso, una panoramica con i valori raggruppati e l'andamento nel tempo. Cambia D2-15 solo per queste viste: erano rimandate alla Fase 4. La forma è quella del prototipo mostrato all'utente il 2026-12-20; pagine e indirizzi sono in `doc/ux/fase-2.md`, sezione 7.
+
+Restano fuori: un voto o punteggio unico per repository, il grafo, la gestione di utenti e ruoli, le esportazioni, il confronto tra tenant.
+
+Nulla di quanto segue è ancora realizzato. I contratti entrano in `schemas/openapi.json` con il codice (ADR-0017).
+
+### Prerequisito: la scansione parziale
+
+Provato il 2026-12-20 sul codice attuale, con le scansioni in sequenza sul branch principale e un finding `b` dello strumento che fallisce:
+
+| Scansione | `b` nella lista | Stato di `b` |
+| --- | --- | --- |
+| 1, completa, trova `b` | sì | `aperto` |
+| 2, parziale, non vede `b` | **no** | `aperto` |
+| 3, completa, `b` è corretto | no | **`aperto`** |
+| 4, completa | no | **`aperto`** |
+
+Sono due difetti. La lista mostra solo le occorrenze della scansione corrente, quindi dopo una parziale nasconde i finding dello strumento fallito, mentre la UI dice che "non sono aggiornati". E `risolto` si assegna confrontando con la sola scansione precedente, quindi un finding saltato da una parziale non si chiude più. Un conteggio costruito su questa base scenderebbe quando uno strumento si rompe: un falso miglioramento.
+
+Regola proposta, da realizzare prima dei conteggi in una PR che emenda anche ADR-0018:
+
+- i finding **aperti di un repository** sono quelli visti almeno una volta sul branch principale e non `risolto`, anche se mancano da una scansione corrente parziale; posizione e livello vengono dall'ultima occorrenza in una scansione `full` del branch principale;
+- una scansione corrente `complete` risolve **ogni** finding aperto che non contiene, non solo quelli della scansione precedente. Così si chiudono anche quelli rimasti sospesi finora;
+- una scansione `partial` continua a non risolvere nulla.
+
+### Endpoint
+
+| Metodo e percorso | Serve a | Contenuto |
+| --- | --- | --- |
+| `GET /overview` | Panoramica | Conteggi dei finding aperti, per repository e per categoria |
+| `GET /findings` | "Da correggere per primi"; elenco aperto da un numero della panoramica | La lista di questo ADR su tutti i repository del tenant |
+| `GET /repositories/{id}/overview` | Riepilogo di un repository | Gli stessi conteggi per un repository, più i percorsi e le regole con più finding |
+| `GET /trend` | Andamento | Serie settimanale; contratto nella sua PR, regole sotto |
+
+Tutti in sola lettura, per i ruoli che leggono la lista (ADR-0019), nel tenant dell'identità (ADR-0018).
+
+**`GET /findings`.** Serve perché un numero che somma più repository deve aprire un elenco, e la lista attuale è di un repository solo. Stessi filtri, ordinamenti, cursore, `total` e `total_new`, più:
+
+- `repository`, ripetibile, per restringere; un identificativo che non è del tenant dà 404, come altrove;
+- ogni elemento porta identificativo e nome del repository;
+- niente `scan`: vale sempre lo stato corrente di ciascun repository, e `new` si valuta rispetto alla scansione corrente del proprio;
+- `rule` e `path`, confronto esatto e ripetibili, aggiunti anche alla lista di un repository: servono ai numeri per regola e per percorso, che `q`, una ricerca per sottostringa, non riprodurrebbe.
+
+**`GET /overview`.** Nessun parametro. La risposta:
+
+| Campo | Contenuto |
+| --- | --- |
+| `totals` | Conteggi su tutto il tenant |
+| `repositories` | Per repository: identificativo, nome, riepilogo della scansione corrente o nullo, `counts` |
+| `repositories_truncated` | Vero se i repository superano il limite di configurazione; i totali restano completi |
+| `categories` | Per categoria: `counts`. Sempre tutte le categorie, anche a zero |
+
+`counts` ha `total`, `total_new` e `by_level` con `critico`, `alto`, `medio`, `basso` e `senza_livello`. Il livello è facoltativo nel modello: senza l'ultima voce la somma non tornerebbe.
+
+Regole:
+
+1. **Stati contati:** `aperto` e `in_corso`, come stato effettivo, cioè senza gli `accettato` da un'eccezione valida. È il predefinito della lista nella UI.
+2. **Ogni conteggio è uguale al `total` della lista** con i filtri corrispondenti, a parità di dati. Un test di contratto lo verifica per ogni cella. Conteggi e lista usano la stessa espressione, non due copie.
+3. **Assenza di dato e zero sono diversi.** Un repository senza scansione corrente ha `counts` nullo, e la UI scrive "Nessuna scansione ricevuta".
+4. **Una scansione parziale si dichiara** accanto ai conteggi del repository: lo stato è già nel riepilogo della scansione.
+5. **Ordine dei repository:** più critici, poi alti, medi, bassi, poi nome; quelli senza scansione in fondo. È un ordine per livello provvisorio, non un punteggio, e non è validato (ADR-0031).
+6. **Calcolo alla lettura**, con un raggruppamento nel database. Nessuna tabella derivata finché la misura non lo richiede: si misura come in B-08, con più repository del volume del pilota più grande.
+
+**`GET /repositories/{id}/overview`.** `counts`, `categories`, e due elenchi `paths` e `rules`, i primi per numero di finding aperti, con lo stesso `counts`. La lunghezza massima sta in configurazione. I finding senza percorso, come le dipendenze transitive, non compaiono in `paths`.
+
+### Andamento: regole
+
+I dati esistono già: occorrenze per scansione, `first_seen` e registro degli eventi. Le scansioni `full` si conservano 365 giorni (ADR-0018), più delle 12 settimane richieste. Da dimostrare nella PR che lo realizza: che lo stato di un finding a una data passata si ricostruisce da eventi ed eccezioni.
+
+1. **Periodo:** 4 o 12 settimane. Ogni punto è lo stato a fine settimana, dall'ultima scansione `full` del branch principale arrivata entro quella data.
+2. **I conti tornano:** aperti alla fine = aperti all'inizio + nuovi + rientrati − chiusi. "Rientrati" sono i `risolto` ricomparsi e le eccezioni scadute o revocate; "chiusi" sono risolti, accettati e falsi positivi. La UI non somma i rientrati ai nuovi senza dirlo.
+3. **Si confrontano solo gli stessi repository.** Chi non ha una scansione all'inizio del periodo resta fuori dal confronto ed è nominato. Se non ne resta nessuno, la UI dice che serve un'altra scansione.
+4. **"Migliora" e "peggiora" riguardano il numero di finding aperti**, per livello, mai un giudizio unico: un totale in calo può nascondere più critici. L'eventuale soglia sotto cui si dice "stabile" sta in configurazione.
+5. **Un cambio di misura non è un miglioramento.** Uno strumento aggiunto, tolto o fallito, o una configurazione diversa dei livelli, muove i numeri senza che il codice cambi: il punto va segnalato. Oggi gli strumenti di una scansione stanno nel report archiviato e non in una colonna: la PR dell'andamento decide se registrarli all'ingestione.
+
+### Ordine di realizzazione
+
+Una PR ciascuno: correzione della scansione parziale; `GET /findings` e `GET /overview`; ingresso e panoramica; riepilogo del repository; andamento. L'andamento viene per ultimo, così la panoramica arriva prima.
+
+### Conseguenze
+
+- Il divieto di conteggi per livello e categoria vale ancora per la risposta della lista, non più per l'API.
+- "Una sola lista per repository" diventa: una sola lista, che si può restringere a un repository.
+- La vista di portfolio della Fase 4 (§13) si riduce a ciò che resta fuori qui.
+- Il carattere del prototipo non è nel prodotto: usarlo è una dipendenza nuova, con licenza da verificare e file serviti dal prodotto.
