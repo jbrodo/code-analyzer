@@ -428,6 +428,8 @@ Le 10 voci in disaccordo si dividono a metà: 5 da «falso positivo» a «vero»
 
 Il 2026-12-20, dopo aver scritto le regole in ADR-0034 («Quarto pilota per la stabilità»).
 
-**Campione:** `golden-set/pilota-4.sample.json`, 30 voci da 9 repository, seme `pilota-4`, estratte da un bacino di 674 punti con i 30 report di V-F3.15 (semgrep non riuscito su `actual` e `medusa`, come in V-F3.6). Nessun punto in comune con i primi tre pilota. Il file di tutte le voci si legge nelle copie locali. Non annotato.
+**Campione:** `golden-set/pilota-4.sample.json`, 30 voci da 9 repository, seme `pilota-4`, estratte da un bacino di 674 punti con i 30 report di V-F3.15 (semgrep non riuscito su `actual` e `medusa`, come in V-F3.6). Nessun punto in comune con i primi tre pilota. Il file di tutte le voci si legge nelle copie locali.
+
+**Primo giro:** consegnato il 2026-12-20 (`golden-set/pilota-4.labels.annotatore-1.g1.json`; digest del campione coincidente, 30 voci su 30), con la pagina di `main` al commit `a4e573f`. Conteggi e tempi si pubblicano solo dopo il secondo giro, che si può fare dal 2026-12-27. Fino ad allora definizioni e pagina non cambiano.
 
 **Pagina in un browser** (Chrome senza finestra, su dati di prova separati, `--min-seconds` 20): clic e tasto rapido prima del tempo non registrano nulla; il conto alla rovescia scende; i pulsanti si sbloccano a circa 20 secondi; una risposta già data si corregge subito; passando a una voce nuova l'attesa riparte; nessun errore JavaScript; gli 8 casi sono nel riquadro. Non provati: la consegna, altri browser e la resa visiva.
