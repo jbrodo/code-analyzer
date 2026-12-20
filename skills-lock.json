@@ -119,6 +119,13 @@
       "source": "affaan-m/ecc",
       "sourceType": "github"
     },
+    "best-practices-audit": {
+      "commit": "ef303d91cf91434ed9587103922af8fa3c68e41d",
+      "computedHash": "c1d5d19b2ac34c3399cef86dcbd59e176e905d834aea08d329f28746bbd063d2",
+      "skillPath": "skills/best-practices-audit/SKILL.md",
+      "source": "jbrodo/code-analyzer-skill",
+      "sourceType": "github"
+    },
     "brand-discovery": {
       "commit": "58749dcbb288910eafe63fe521fe4180beb05596",
       "computedHash": "905d6203745fc50962ed86df2168c187a9a45520d730413a39cfc7b009062444",
@@ -131,6 +138,13 @@
       "computedHash": "a544208ea2d49615d4659c788903bd0b89b08d74ec2645e7f1974dc984572dcb",
       "skillPath": "skills/brand-voice/SKILL.md",
       "source": "affaan-m/ecc",
+      "sourceType": "github"
+    },
+    "code-analysis": {
+      "commit": "ef303d91cf91434ed9587103922af8fa3c68e41d",
+      "computedHash": "5e65bfaaac5bd742ad75392dbe98e488575764646fdbec22824e666619554977",
+      "skillPath": "skills/code-analysis/SKILL.md",
+      "source": "jbrodo/code-analyzer-skill",
       "sourceType": "github"
     },
     "codebase-onboarding": {
@@ -425,6 +439,13 @@
       "computedHash": "d3ab36bacbd4631faeff5d5e6d1ab3ca93fb9af33303fc25528ff650d842b1d0",
       "skillPath": "skills/seo/SKILL.md",
       "source": "affaan-m/ecc",
+      "sourceType": "github"
+    },
+    "smell-and-security-check": {
+      "commit": "ef303d91cf91434ed9587103922af8fa3c68e41d",
+      "computedHash": "64642edb7898faece45d20212c328c522cfe35a35f07c95f91c8ef13d42b8d94",
+      "skillPath": "skills/smell-and-security-check/SKILL.md",
+      "source": "jbrodo/code-analyzer-skill",
       "sourceType": "github"
     },
     "typescript-patterns": {
