@@ -55,6 +55,7 @@ VALID = {
         "full": SAMPLE,
         "second-pilot": mutated(SAMPLE, lambda i: i.update(set="pilota-2")),
         "third-pilot": mutated(SAMPLE, lambda i: i.update(set="pilota-3")),
+        "fourth-pilot": mutated(SAMPLE, lambda i: i.update(set="pilota-4")),
         "semgrep": mutated(SAMPLE, _item(tool="semgrep", rule_id="ca-py-weak-hash")),
         "nothing-excluded": mutated(SAMPLE, lambda i: i["sampling"].update(excluded_rules=[])),
     },
@@ -63,6 +64,7 @@ VALID = {
         "false-positive": mutated(LABELS, _label(label="falso-positivo")),
         "unsure": mutated(LABELS, _label(label="non-so", seconds=0)),
         "second-round": mutated(LABELS, lambda i: i.update(round=2)),
+        "fourth-pilot": mutated(LABELS, lambda i: i.update(set="pilota-4")),
     },
 }
 

@@ -143,10 +143,10 @@ La riannotazione del `pilota-3` non è stabile (V-F3.17). Le definizioni lasciav
 **Pagina:** la prima risposta a una voce si può dare solo dopo un tempo minimo sulla voce, contato come il tempo per voce (pagina visibile e in uso). Il valore è un'opzione di `annotate.py` (`--min-seconds`, 20 secondi se non indicato) e vale per tutto il giro. Una voce che ha già una risposta si può correggere subito.
 
 **Conseguenze:**
-- La quota di «non so» può salire per il caso 7. Il margine per i «non so» è piccolo (circa 74 punti): se il prossimo giro lo mette a rischio si rivedono tetto o corpus.
+- La quota di «non so» può salire per il caso 7. Il margine per i «non so» è piccolo (circa 74 punti; superato lo stesso giorno da «Etichette esterne per l'addestramento», vedi la nota del 2026-12-20): se il prossimo giro lo mette a rischio si rivedono tetto o corpus.
 - Le risposte dei tre pilota sono date con le definizioni precedenti e non si riannotano con queste.
 - La stabilità con le nuove definizioni non è ancora misurata. Si misura prima della calibrazione, con la soglia fissata sopra.
-- «Già protetto» resta da precisare: se la protezione debba essere visibile nel codice letto.
+- «Già protetto» resta da precisare: se la protezione debba essere visibile nel codice letto. (Precisato il 2026-12-20, caso 8.)
 
 ### 2026-12-10 — Etichette esterne per l'addestramento (approvata dall'utente il 2026-12-10)
 
@@ -169,3 +169,25 @@ Conseguenze:
 - **Non risolve** il requisito di 60 voci della classe meno frequente nel test: dipende dal corpus del golden set, non dall'addestramento.
 - RealVuln contiene app volutamente vulnerabili o generate, con vulnerabilità più evidenti di quelle dei progetti del corpus, e pochi casi di costrutto presente ma innocuo (caso 2). Il motore può imparare scorciatoie che non valgono sul corpus: lo misura la calibrazione, e lo dice il Gate 3.
 - Prima di usarla vanno verificati licenza e provenienza della revisione fissata.
+
+### 2026-12-20 — Quarto pilota per la stabilità (approvata dall'utente il 2026-12-20)
+
+Misura la stabilità del giudizio con le definizioni precisate, **prima** di estrarre calibrazione e test. Scritta prima di estrarre il campione.
+
+**Definizioni.** Si aggiunge un caso e si chiarisce il 7:
+
+8. **«Già protetto».** Una protezione conta solo se chi annota l'ha vista nel codice del repository o se è un comportamento documentato della libreria usata. Se la suppone soltanto, non conta.
+
+Il caso 7 vale quando la risposta dipende da un dato che raggiunge il punto segnalato. Non vale quando non ne dipende, come nel caso 2 (un hash debole per una chiave di cache): lì preso alla lettera lo contraddiceva.
+
+**Prova:**
+- **30 voci nuove** (`pilota-4`, seme `pilota-4`), esclusi i punti dei primi tre pilota. Filtri, tetto e gate non cambiano.
+- **Due giri** della stessa persona, il secondo almeno una settimana dopo la consegna del primo e senza vederne le risposte. Il tempo minimo è di 20 secondi in entrambi.
+- **Definizioni e pagina restano ferme** dall'inizio del primo giro alla consegna del secondo. Se cambiano, la prova non vale.
+- **Soglie ed esiti** sono quelli di «Soglia di accordo della riannotazione»: accordo semplice ≥ 85%, kappa di Cohen ≥ 0,60, «non concluso» se le classi sono sbilanciate.
+- **Calibrazione e test si estraggono solo se l'esito è stabile.** Se non è stabile si rivedono di nuovo definizioni e pagina. Se è «non concluso» decide l'utente, sui numeri pubblicati.
+- Tra i due giri non si comunicano conteggi né risposte del primo. Nessuna voce del `pilota-4` entra in calibrazione o test, e le sue quote non dimensionano il test.
+
+**Perché non le prime 30 voci della calibrazione:** le definizioni si possono correggere solo prima di estrarre gli altri insiemi; un esito negativo arriverebbe tardi.
+
+**Costo:** 30 punti. Dei 674 rimasti ne restano 644; con circa 300 etichette a mano (calibrazione e test) il margine è di circa 344 punti, non dei 74 calcolati prima delle etichette esterne. Resta aperto se il bacino dia le 60 voci della classe meno frequente che il test richiede.

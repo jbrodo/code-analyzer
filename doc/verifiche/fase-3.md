@@ -423,3 +423,11 @@ Le 10 voci in disaccordo si dividono a metà: 5 da «falso positivo» a «vero»
 **Cosa ne segue (ADR-0034):** prima della calibrazione si rivedono definizioni e pagina sulle voci in disaccordo; le risposte del primo giro non si correggono. Il dubbio di V-F3.8 (giudizio dato sulla sola presenza del costrutto) non è dimostrato, ma la stabilità che avrebbe potuto escluderlo manca. **La riannotazione è conclusa**: le coppie di V-F3.11–V-F3.13 non hanno più il vincolo di non essere mostrate per questo motivo.
 
 **Decisione finale (`g3`).** Il 2026-12-10 l'utente ha chiesto di dare «vero» alle 10 voci in disaccordo. È registrata a parte in `golden-set/pilota-3.labels.annotatore-1.g3.json`, con `round` 3: le 20 voci concordi tengono la risposta comune, le 10 in disaccordo hanno «vero». Non è un giro di annotazione: non c'è un tempo per voce (`seconds` vale 0) e non entra nel calcolo dell'accordo. È una regola applicata in blocco, non un riesame voce per voce. I file `g1` e `g2` restano come consegnati. Risultato: 28 «vero» e 2 «falso positivo». Come tutte le voci dei pilota, non entra in calibrazione né in test.
+
+## V-F3.18 — Quarto pilota: campione e prova della pagina
+
+Il 2026-12-20, dopo aver scritto le regole in ADR-0034 («Quarto pilota per la stabilità»).
+
+**Campione:** `golden-set/pilota-4.sample.json`, 30 voci da 9 repository, seme `pilota-4`, estratte da un bacino di 674 punti con i 30 report di V-F3.15 (semgrep non riuscito su `actual` e `medusa`, come in V-F3.6). Nessun punto in comune con i primi tre pilota. Il file di tutte le voci si legge nelle copie locali. Non annotato.
+
+**Pagina in un browser** (Chrome senza finestra, su dati di prova separati, `--min-seconds` 20): clic e tasto rapido prima del tempo non registrano nulla; il conto alla rovescia scende; i pulsanti si sbloccano a circa 20 secondi; una risposta già data si corregge subito; passando a una voce nuova l'attesa riparte; nessun errore JavaScript; gli 8 casi sono nel riquadro. Non provati: la consegna, altri browser e la resa visiva.

@@ -13,7 +13,9 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictInt
 
 MAX_ITEMS = 5000
 
-SetName = Literal["pilota", "pilota-2", "pilota-3", "calibrazione", "test", "addestramento"]
+SetName = Literal[
+    "pilota", "pilota-2", "pilota-3", "pilota-4", "calibrazione", "test", "addestramento"
+]
 Label = Literal["vero", "falso-positivo", "non-so"]
 
 _Url = Annotated[

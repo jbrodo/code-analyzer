@@ -55,7 +55,8 @@
           <li><strong>Script, migrazioni, esempi</strong> dentro il repository: si giudicano come il resto, con la regola 1.</li>
           <li><strong>Librerie.</strong> Nel codice di una libreria, ciò che un'applicazione può passare attraverso l'API pubblica conta come dato esterno, salvo che la documentazione della libreria dica che quel valore dev'essere fidato.</li>
           <li><strong>Dati riletti dal database</strong> (per esempio in una migrazione o in un job): contano come esterni se quel campo può essere stato scritto da un utente senza privilegi.</li>
-          <li><strong>Origine non trovata.</strong> «Vero» o «falso positivo» richiedono di aver visto da dove arriva il dato che raggiunge il punto segnalato. Se non lo si trova nel tempo di «non so», la risposta è «non so».</li>
+          <li><strong>Origine non trovata.</strong> «Vero» o «falso positivo» richiedono di aver visto da dove arriva il dato che raggiunge il punto segnalato. Se non lo si trova nel tempo di «non so», la risposta è «non so». Non vale quando la risposta non dipende da un dato, come nel caso 2.</li>
+          <li><strong>«Già protetto».</strong> Una protezione conta solo se l'hai vista nel codice del repository o se è un comportamento documentato della libreria usata. Se la supponi soltanto, non conta.</li>
         </ol>
         <p>Si può leggere tutto il repository al commit mostrato. Si decide da sé: non chiedere a un modello o a un assistente.</p>
       </details>

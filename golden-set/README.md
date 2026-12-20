@@ -20,12 +20,12 @@ Giudizi umani su finding SAST di repository pubblici in Python, per addestrare, 
 Le definizioni delle tre risposte sono quelle di ADR-0034. Si decide da soli: non si chiede a un modello o a un assistente, nemmeno per capire un finding.
 
 ```
-uv run python scripts/golden/annotate.py --set pilota-3 --fetch
+uv run python scripts/golden/annotate.py --set pilota-4 --fetch
 ```
 
-Si apre l'indirizzo stampato, che contiene il segreto di accesso. La prima risposta a una voce si può dare solo dopo 20 secondi sulla voce (`--min-seconds`, ADR-0034); le definizioni comprendono i casi 5–7 aggiunti il 2026-12-10. `--fetch` scarica da GitHub le copie che mancano, senza storia; il codice scaricato si legge soltanto, non va eseguito. L'avanzamento si salva da sé e si riprende rilanciando il comando. Dopo una risposta la pagina resta sulla voce: si passa oltre con «Successivo» o con le frecce, se i tasti rapidi sono attivi. «Consegna» scrive il file delle risposte in questa cartella, una volta sola.
+Si apre l'indirizzo stampato, che contiene il segreto di accesso. La prima risposta a una voce si può dare solo dopo 20 secondi sulla voce (`--min-seconds`, ADR-0034); le definizioni comprendono i casi 5–8, aggiunti dopo il terzo pilota. `--fetch` scarica da GitHub le copie che mancano, senza storia; il codice scaricato si legge soltanto, non va eseguito. L'avanzamento si salva da sé e si riprende rilanciando il comando. Dopo una risposta la pagina resta sulla voce: si passa oltre con «Successivo» o con le frecce, se i tasti rapidi sono attivi. «Consegna» scrive il file delle risposte in questa cartella, una volta sola.
 
-Il pilota in corso è il terzo (`pilota-3`, ADR-0034). La riannotazione di controllo si fa su quello, almeno una settimana dopo, con la stessa versione della pagina e con `--round 2`: non mostra le risposte del primo giro. Non vanno aperte in altro modo prima di aver finito.
+Il pilota in corso è il quarto (`pilota-4`, ADR-0034, «Quarto pilota per la stabilità»). Si annota due volte: il secondo giro almeno una settimana dopo la consegna del primo, con la stessa versione della pagina e con `--round 2`, che non mostra le risposte del primo. Non vanno aperte in altro modo prima di aver finito. Fino alla consegna del secondo giro definizioni e pagina non cambiano.
 
 ## Estrarre un insieme
 
