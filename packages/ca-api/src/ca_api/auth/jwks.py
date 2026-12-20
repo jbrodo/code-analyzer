@@ -9,6 +9,7 @@ import json
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
+from threading import Lock
 from typing import Protocol
 from urllib.parse import urlsplit
 
@@ -32,7 +33,7 @@ class JwksFetcher(Protocol):
 
 
 class HttpsJwksFetcher:
-    """HTTPS con tetto di byte e di tempo, senza redirect verso altri host né credenziali."""
+    """HTTPS con redirect sulla stessa origine, tetto di byte e tempo e senza credenziali."""
 
     def __init__(self, *, allow_loopback_http: bool = False) -> None:
         self._allow_http = allow_loopback_http
@@ -44,13 +45,23 @@ class HttpsJwksFetcher:
             raise KeysUnavailable("scheme")
         host = parts.hostname
 
-        class _Same(urllib.request.HTTPRedirectHandler):
+        class _SameOrigin(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, req, fp, code, msg, headers, newurl):  # type: ignore[no-untyped-def]
-                if urlsplit(newurl).hostname != host:
+                target = urlsplit(newurl)
+                default_port = 443 if parts.scheme == "https" else 80
+                origin_port = parts.port if parts.port is not None else default_port
+                target_port = target.port if target.port is not None else default_port
+                if (
+                    target.scheme != parts.scheme
+                    or target.hostname != host
+                    or target_port != origin_port
+                    or target.username is not None
+                    or target.password is not None
+                ):
                     raise urllib.error.URLError("redirect-refused")
                 return super().redirect_request(req, fp, code, msg, headers, newurl)
 
-        opener = urllib.request.build_opener(_Same())
+        opener = urllib.request.build_opener(_SameOrigin())
         request = urllib.request.Request(url, headers={"User-Agent": "code-analyzer"})  # noqa: S310
         try:
             with opener.open(request, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310
@@ -69,6 +80,7 @@ class _Entry:
     keys: dict[str, PyJWK] = field(default_factory=dict)
     fetched_at: float = 0.0
     attempted_at: float = float("-inf")
+    refresh_lock: Lock = field(default_factory=Lock, repr=False)
 
 
 class JwksCache:
@@ -82,8 +94,15 @@ class JwksCache:
         return self._clock.now().timestamp()
 
     def _refresh(self, issuer: str, entry: _Entry) -> None:
-        entry.attempted_at = self._now()
-        self.requests += 1
+        with entry.refresh_lock:
+            now = self._now()
+            if now - entry.attempted_at < self._settings.jwks_min_refresh_seconds:
+                return
+            entry.attempted_at = now
+            self.requests += 1
+            self._refresh_unlocked(issuer, entry)
+
+    def _refresh_unlocked(self, issuer: str, entry: _Entry) -> None:
         raw = self._fetcher.fetch(self._urls[issuer], max_bytes=MAX_JWKS_BYTES)
         try:
             document = json.loads(raw)
@@ -109,16 +128,12 @@ class JwksCache:
             raise KeysUnavailable("issuer")
         entry = self._entries.setdefault(name, _Entry())
         now = self._now()
-        if not entry.keys or now - entry.fetched_at > self._settings.jwks_ttl_seconds:
-            if (
-                now - entry.attempted_at >= self._settings.jwks_min_refresh_seconds
-                or not entry.keys
-            ):
-                self._refresh(name, entry)
+        if (
+            not entry.keys
+            or now - entry.fetched_at > self._settings.jwks_ttl_seconds
+            or kid not in entry.keys
+        ):
+            self._refresh(name, entry)
         if kid not in entry.keys:
-            # un solo aggiornamento per un `kid` sconosciuto, con il limite di frequenza
-            if now - entry.attempted_at >= self._settings.jwks_min_refresh_seconds:
-                self._refresh(name, entry)
-            if kid not in entry.keys:
-                raise KeysUnavailable("unknown-kid")
+            raise KeysUnavailable("unknown-kid")
         return entry.keys[kid]
