@@ -72,7 +72,7 @@ def diagnostic(value: object) -> str:
 def resolved_within_root(root: Path, path: Path) -> Path | None:
     try:
         candidate = path.resolve()
-    except (OSError, ValueError, RuntimeError):
+    except OSError, ValueError, RuntimeError:
         return None
     if root == candidate or root in candidate.parents:
         return candidate
@@ -82,7 +82,7 @@ def resolved_within_root(root: Path, path: Path) -> Path | None:
 def read_utf8(path: Path, report: Report, label: str) -> str | None:
     try:
         return path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
+    except OSError, UnicodeError:
         report.fail(f"Cannot read {label} as a UTF-8 regular file: {diagnostic(path)}")
         return None
 
@@ -90,13 +90,9 @@ def read_utf8(path: Path, report: Report, label: str) -> str | None:
 def load_custom_roles(root: Path, report: Report) -> tuple[dict[object, object], bool]:
     mapping_path = root / ".governance" / "docs-map.json"
     mapping_present = mapping_path.exists() or mapping_path.is_symlink()
-    mapping_source = (
-        resolved_within_root(root, mapping_path) if mapping_present else None
-    )
+    mapping_source = resolved_within_root(root, mapping_path) if mapping_present else None
     if mapping_present and (mapping_source is None or not mapping_source.is_file()):
-        report.fail(
-            ".governance/docs-map.json must be a repository-contained regular file"
-        )
+        report.fail(".governance/docs-map.json must be a repository-contained regular file")
         return {}, False
     if mapping_source is None:
         return {}, False
@@ -174,9 +170,7 @@ def load_roles(root: Path, report: Report) -> dict[str, str]:
     apply_custom_roles(root, roles, custom, report)
     validate_role_targets(root, roles, report)
     if mapping_loaded:
-        report.ok(
-            "Loaded custom documentation role mapping from .governance/docs-map.json"
-        )
+        report.ok("Loaded custom documentation role mapping from .governance/docs-map.json")
     return roles
 
 
@@ -193,14 +187,11 @@ def markdown_files(root: Path, report: Report) -> list[Path]:
         resolved = resolved_within_root(root, path)
         if resolved is None:
             report.fail(
-                "Markdown source resolves outside the project root: "
-                f"{diagnostic(relative)}"
+                f"Markdown source resolves outside the project root: {diagnostic(relative)}"
             )
             continue
         if not resolved.is_file():
-            report.fail(
-                f"Markdown source is not a regular file: {diagnostic(relative)}"
-            )
+            report.fail(f"Markdown source is not a regular file: {diagnostic(relative)}")
             continue
         if read_utf8(resolved, report, "Markdown source") is None:
             continue
@@ -217,19 +208,19 @@ def event_contents(text: str) -> list[str]:
     return result
 
 
-def run_git(
-    root: Path, arguments: list[str]
-) -> subprocess.CompletedProcess[str] | None:
+def run_git(root: Path, arguments: list[str]) -> subprocess.CompletedProcess[str] | None:
     try:
         return subprocess.run(
             ["git", *arguments],
             cwd=root,
             text=True,
+            encoding="utf-8",
+            errors="surrogateescape",
             capture_output=True,
             check=False,
             timeout=GIT_TIMEOUT_SECONDS,
         )
-    except (OSError, subprocess.SubprocessError):
+    except OSError, subprocess.SubprocessError:
         return None
 
 
@@ -257,9 +248,7 @@ def check_markdown_links(
                 continue
             resolved = resolve_target(root, source, target)
             if resolved is None or not resolved.exists():
-                broken.append(
-                    f"{diagnostic(source.relative_to(root))} -> {diagnostic(target)}"
-                )
+                broken.append(f"{diagnostic(source.relative_to(root))} -> {diagnostic(target)}")
     if broken:
         for item in sorted(set(broken)):
             report.fail(f"Broken Markdown link: {item}")
@@ -289,11 +278,7 @@ def plausible_deletion_path(value: str) -> bool:
     if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", value):
         return False
     path = Path(value.replace("\\", "/"))
-    return (
-        value not in {"", ".", ".."}
-        and not path.is_absolute()
-        and ".." not in path.parts
-    )
+    return value not in {"", ".", ".."} and not path.is_absolute() and ".." not in path.parts
 
 
 def check_spine_paths(root: Path, roles: dict[str, str], report: Report) -> None:
@@ -319,9 +304,7 @@ def check_spine_paths(root: Path, roles: dict[str, str], report: Report) -> None
                 continue
             resolved = resolve_within_root(root, root, value)
             if resolved is None or not resolved.exists():
-                broken.append(
-                    f"{diagnostic(source.relative_to(root))} -> {diagnostic(value)}"
-                )
+                broken.append(f"{diagnostic(source.relative_to(root))} -> {diagnostic(value)}")
     if broken:
         for item in sorted(set(broken)):
             report.fail(f"Referenced spine/artifact path does not exist: {item}")
@@ -329,9 +312,7 @@ def check_spine_paths(root: Path, roles: dict[str, str], report: Report) -> None
         report.ok("Referenced paths in spine and optional artifacts exist")
 
 
-def check_status_resurrection(
-    root: Path, roles: dict[str, str], report: Report
-) -> None:
+def check_status_resurrection(root: Path, roles: dict[str, str], report: Report) -> None:
     status = role_path(root, roles, "status")
     if not status.exists():
         report.warn("No status artifact; skipping deletion-zone checks")
@@ -395,14 +376,10 @@ def check_derived_history_index(root: Path, report: Report) -> None:
         ["ls-files", "--error-unmatch", ".governance/project-log.sqlite"],
     )
     if tracked is not None and tracked.returncode == 0:
-        report.fail(
-            ".governance/project-log.sqlite is a derived index and must not be committed"
-        )
+        report.fail(".governance/project-log.sqlite is a derived index and must not be committed")
 
 
-def check_log(
-    root: Path, roles: dict[str, str], report: Report, threshold: int
-) -> None:
+def check_log(root: Path, roles: dict[str, str], report: Report, threshold: int) -> None:
     active_path = role_path(root, roles, "history")
     archive_path = role_path(root, roles, "history_archive")
     if not active_path.exists():
@@ -415,19 +392,23 @@ def check_log(
     previous_events = previous_history_events(root, roles)
     if previous_events is None:
         report.warn(
-            "Git history is unavailable; skipping the HEAD append-only comparison and tracked derived-index check"
+            "Git history is unavailable; skipping the HEAD append-only "
+            "comparison and tracked derived-index check"
         )
     else:
         missing = previous_events - current_events
         if missing:
             report.warn(
-                f"{sum(missing.values())} working-tree history events differ from HEAD; confirm intentional correction or redaction"
+                f"{sum(missing.values())} working-tree history events differ "
+                "from HEAD; confirm intentional correction or redaction"
             )
         else:
             report.ok("Active and archived history remain append-only when combined")
     if len(active_events) > threshold:
         report.warn(
-            f"Active history has {len(active_events)} events, above {threshold}; review before archiving and rebuilding the SQLite index"
+            f"Active history has {len(active_events)} events, above "
+            f"{threshold}; review before archiving and rebuilding "
+            "the SQLite index"
         )
     else:
         report.ok(
@@ -459,9 +440,7 @@ def adr_identifier(text: str) -> str | None:
     return match.group(1).upper() if match else None
 
 
-def indexed_adr_paths(
-    root: Path, index: Path, index_text: str, report: Report
-) -> set[Path]:
+def indexed_adr_paths(root: Path, index: Path, index_text: str, report: Report) -> set[Path]:
     indexed: set[Path] = set()
     for raw in markdown_link_targets(index_text):
         target = normalize_link_target(raw)
@@ -480,9 +459,7 @@ def indexed_adr_paths(
     return indexed
 
 
-def collect_adr_sources(
-    root: Path, adr_dir: Path, index: Path, report: Report
-) -> dict[Path, str]:
+def collect_adr_sources(root: Path, adr_dir: Path, index: Path, report: Report) -> dict[Path, str]:
     sources: dict[Path, str] = {}
     index_resolved = resolved_within_root(root, index)
     for path in sorted(adr_dir.glob("*.md")):
@@ -494,9 +471,7 @@ def collect_adr_sources(
             )
             continue
         if not resolved.is_file():
-            report.fail(
-                f"ADR source is not a regular file: {diagnostic(path.relative_to(root))}"
-            )
+            report.fail(f"ADR source is not a regular file: {diagnostic(path.relative_to(root))}")
             continue
         text = read_utf8(resolved, report, "ADR source")
         if text is None:
@@ -513,8 +488,7 @@ def report_unindexed_adrs(
     missing = [path for path in sources if path not in indexed_paths]
     for path in missing:
         report.fail(
-            "ADR is missing from the canonical index: "
-            f"{diagnostic(path.relative_to(root))}"
+            f"ADR is missing from the canonical index: {diagnostic(path.relative_to(root))}"
         )
     return missing
 
@@ -528,14 +502,11 @@ def check_adr_lifecycle(
         status = parse_adr_status(text)
         if status is None:
             statuses_supported = False
-            report.fail(
-                f"ADR has no parseable status: {diagnostic(path.relative_to(root))}"
-            )
+            report.fail(f"ADR has no parseable status: {diagnostic(path.relative_to(root))}")
         elif status not in allowed:
             statuses_supported = False
             report.fail(
-                "ADR status is unsupported: "
-                f"{diagnostic(path.relative_to(root))} -> {status}"
+                f"ADR status is unsupported: {diagnostic(path.relative_to(root))} -> {status}"
             )
         successor = inline_adr_successor(text)
         if status == "superseded" and successor is None:
@@ -552,9 +523,7 @@ def check_adr_lifecycle(
                 "ADR inline successor does not exist: "
                 f"{diagnostic(path.relative_to(root))} -> {successor}"
             )
-        supersedes = re.search(
-            r"(?ims)^##\s+Supersedes\s*\n(?P<body>.*?)(?:\n## |\Z)", text
-        )
+        supersedes = re.search(r"(?ims)^##\s+Supersedes\s*\n(?P<body>.*?)(?:\n## |\Z)", text)
         if supersedes and supersedes.group("body").strip().lower() not in {
             "none",
             "\u65e0",
@@ -596,20 +565,17 @@ def check_adr(root: Path, roles: dict[str, str], report: Report) -> None:
     )
     if custom_layout:
         if not missing:
-            report.ok(
-                f"Custom ADR index covers all {len(sources)} Markdown decision files"
-            )
+            report.ok(f"Custom ADR index covers all {len(sources)} Markdown decision files")
         report.warn(
-            "Custom ADR naming and lifecycle require semantic review; deterministic checks cover only index and link integrity"
+            "Custom ADR naming and lifecycle require semantic review; "
+            "deterministic checks cover only index and link integrity"
         )
         return
     if check_adr_lifecycle(root, adr_dir, sources, report) and not missing:
         report.ok(f"ADR index covers all {len(sources)} decision files")
 
 
-def check_test_ids(
-    root: Path, roles: dict[str, str], files: list[Path], report: Report
-) -> None:
+def check_test_ids(root: Path, roles: dict[str, str], files: list[Path], report: Report) -> None:
     tests_file = role_path(root, roles, "tests")
     refs: set[str] = set()
     for path in files:
@@ -619,17 +585,15 @@ def check_test_ids(
             for section in ("templates", "skills", "commands", "agents", "references")
         ):
             continue
-        refs.update(
-            value.upper()
-            for value in TEST_ID_RE.findall(path.read_text(encoding="utf-8"))
-        )
+        refs.update(value.upper() for value in TEST_ID_RE.findall(path.read_text(encoding="utf-8")))
     refs.discard("TEST-ID")
     if not refs:
         report.ok("No cross-document TEST-ID references found")
         return
     if not tests_file.exists():
         report.warn(
-            f"Found {len(refs)} TEST-ID references but no mapped test registry; review whether they are examples"
+            f"Found {len(refs)} TEST-ID references but no mapped test "
+            "registry; review whether they are examples"
         )
         return
     tests_text = read_utf8(tests_file, report, "test registry")
@@ -638,9 +602,7 @@ def check_test_ids(
     defined = {value.upper() for value in TEST_ID_RE.findall(tests_text)}
     missing = refs - defined
     if missing:
-        report.fail(
-            "TEST-IDs are missing from the test registry: " + ", ".join(sorted(missing))
-        )
+        report.fail("TEST-IDs are missing from the test registry: " + ", ".join(sorted(missing)))
     else:
         report.ok("All cross-document TEST-IDs resolve to the test registry")
 
@@ -664,16 +626,13 @@ def check_orphans(root: Path, files: list[Path], report: Report) -> None:
             orphans.append(diagnostic(relative))
     if orphans:
         report.warn(
-            "Possible orphan documents; review whether to link or archive: "
-            + ", ".join(orphans)
+            "Possible orphan documents; review whether to link or archive: " + ", ".join(orphans)
         )
     else:
         report.ok("No possible orphan documents found under docs/")
 
 
-def check_spine(
-    root: Path, roles: dict[str, str], report: Report, threshold: int
-) -> None:
+def check_spine(root: Path, roles: dict[str, str], report: Report, threshold: int) -> None:
     report.section("spine")
     for role in ("constitution", "map", "status", "history", "agents"):
         name = roles[role]
@@ -681,7 +640,8 @@ def check_spine(
             report.ok(f"{diagnostic(name)} exists ({role})")
         else:
             report.warn(
-                f"{diagnostic(name)} is missing ({role}); this may be valid under progressive adoption"
+                f"{diagnostic(name)} is missing ({role}); "
+                "this may be valid under progressive adoption"
             )
     check_spine_paths(root, roles, report)
     check_status_resurrection(root, roles, report)
@@ -697,7 +657,8 @@ def check_context(root: Path, roles: dict[str, str], report: Report) -> None:
         )
         return
     report.ok(
-        "Context artifact exists; terminology boundaries and code consistency require semantic review"
+        "Context artifact exists; terminology boundaries and code "
+        "consistency require semantic review"
     )
 
 
@@ -706,7 +667,8 @@ def check_artifacts(root: Path, roles: dict[str, str], report: Report) -> None:
     for role in ("contract", "tests", "regression"):
         if not role_path(root, roles, role).exists():
             report.warn(
-                f"{diagnostic(roles[role])} is missing ({role}); this may be valid under progressive adoption"
+                f"{diagnostic(roles[role])} is missing ({role}); "
+                "this may be valid under progressive adoption"
             )
     files = markdown_files(root, report)
     check_markdown_links(root, files, report)
@@ -723,7 +685,9 @@ def main() -> int:
         default="full",
     )
     parser.add_argument(
-        "--module", action="append", default=[],
+        "--module",
+        action="append",
+        default=[],
         help="Repository-relative module directory; repeat for several modules",
     )
     parser.add_argument("--log-threshold", type=int, default=200)
@@ -741,8 +705,13 @@ def main() -> int:
     roles = load_roles(root, report)
     if args.module:
         check_modules(
-            root, roles, args.module, report,
-            resolved_within_root, read_utf8, check_markdown_links,
+            root,
+            roles,
+            args.module,
+            report,
+            resolved_within_root,
+            read_utf8,
+            check_markdown_links,
         )
     if args.scope in ("spine", "full"):
         check_spine(root, roles, report, args.log_threshold)
@@ -757,7 +726,8 @@ def main() -> int:
     print()
     if report.failures:
         print(
-            f"✗ Deterministic audit failed with {report.failures} issue(s). Fix integrity errors before semantic review."
+            f"✗ Deterministic audit failed with {report.failures} issue(s). "
+            "Fix integrity errors before semantic review."
         )
         return 1
     print(
