@@ -135,6 +135,15 @@ def test_every_route_answers_what_the_openapi_declares(env: Env) -> None:
         q="t-",
         new=True,
     )
+    get("/v1/overview", "/v1/overview", "readers")
+    every = get("/v1/findings", "/v1/findings", "readers", limit=2, repository=[repo])
+    assert every.status_code == 200 and every.json()["next_cursor"]
+    exact = {"rule": ["r-a"], "path": ["app/run.py"]}
+    conforms(
+        "get",
+        "/v1/findings",
+        env.client.get("/v1/findings", headers=env.user("readers"), params=exact),
+    )
     fid = page.json()["items"][0]["id"]
     get(f"/v1/findings/{fid}", "/v1/findings/{id}", "readers")
     conforms(
