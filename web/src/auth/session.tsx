@@ -15,7 +15,8 @@ export const EXPIRY_MARGIN_MS = 30_000;
 
 export type SessionState =
   | { status: "loading" }
-  | { status: "signed-out" }
+  /** Ingresso (`/` senza sessione) o sessione chiusa: `ended` distingue i due casi. */
+  | { status: "signed-out"; ended: boolean; signIn: () => void }
   | { status: "signed-in"; client: Client; signOut: () => void }
   | { status: "error"; code: string; retry: () => void };
 
@@ -40,6 +41,31 @@ export interface SessionDeps {
   replaceUrl: (path: string) => void;
   now: () => number;
   location: () => { pathname: string; search: string; hash: string };
+  /** Se in questa scheda c'è già stato un accesso: allora `/` non mostra l'ingresso. Nessun token. */
+  signedInBefore?: () => boolean;
+  rememberSignIn?: (on: boolean) => void;
+}
+
+const SIGNED_IN = "code-analyzer.signed-in";
+
+function tabFlag(): Pick<SessionDeps, "signedInBefore" | "rememberSignIn"> {
+  return {
+    signedInBefore: () => {
+      try {
+        return window.sessionStorage.getItem(SIGNED_IN) === "1";
+      } catch {
+        return false;
+      }
+    },
+    rememberSignIn: (on) => {
+      try {
+        if (on) window.sessionStorage.setItem(SIGNED_IN, "1");
+        else window.sessionStorage.removeItem(SIGNED_IN);
+      } catch {
+        /* memoria della scheda non disponibile: si vede l'ingresso, nient'altro */
+      }
+    },
+  };
 }
 
 export const realDeps: SessionDeps = {
@@ -55,6 +81,7 @@ export const realDeps: SessionDeps = {
   },
   now: () => Date.now(),
   location: () => window.location,
+  ...tabFlag(),
 };
 
 export function SessionProvider({
@@ -115,7 +142,8 @@ export function SessionProvider({
         client,
         signOut: () => {
           tokens.current = null;
-          setState({ status: "signed-out" });
+          deps.rememberSignIn?.(false);
+          setState({ status: "signed-out", ended: true, signIn: () => { login("/"); } });
         },
       };
     };
@@ -130,8 +158,14 @@ export function SessionProvider({
           const done = await deps.completeLogin(config, endpoints, here.search);
           if (stopped()) return;
           tokens.current = done.tokens;
+          deps.rememberSignIn?.(true);
           deps.replaceUrl(safeReturnTo(done.returnTo));
           setState(toSession(config, endpoints));
+          return;
+        }
+        // `/` senza un accesso in questa scheda è l'ingresso; un collegamento a una vista va diritto al login
+        if (here.pathname === "/" && here.search === "" && deps.signedInBefore?.() !== true) {
+          setState({ status: "signed-out", ended: false, signIn: () => { login("/"); } });
           return;
         }
         login(current); // senza token si va all'IdP; con la sua sessione attiva non chiede nulla

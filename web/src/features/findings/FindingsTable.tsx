@@ -29,6 +29,8 @@ interface Props {
   /** Il testo da mostrare al posto delle righe (vuoto, errore), con il suo rimedio. */
   empty: React.ReactNode | null;
   footer: React.ReactNode;
+  /** Nella lista di tutti i repository: una colonna con il nome del repository. */
+  showRepository?: boolean;
 }
 
 const SORTABLE: { sort: Sort; label: string; column: string }[] = [
@@ -40,7 +42,7 @@ const SORTABLE: { sort: Sort; label: string; column: string }[] = [
 function SkeletonRows() {
   return Array.from({ length: 8 }, (_, i) => (
     <tr key={i} className="row-skeleton" aria-hidden="true">
-      <td colSpan={8}>
+      <td colSpan={9}>
         <span className="skeleton-bar" />
       </td>
     </tr>
@@ -54,6 +56,7 @@ function dueNote(item: Item): string | null {
 
 export function FindingsTable({
   caption, items, loading, selectedId, sort, now, hrefFor, onSort, onFocusSearch, empty, footer,
+  showRepository = false,
 }: Props) {
   const body = useRef<HTMLTableSectionElement>(null);
 
@@ -115,6 +118,7 @@ export function FindingsTable({
               </th>
             ))}
             <th scope="col" className="col-problem">Problema</th>
+            {showRepository && <th scope="col" className="col-repository">Repository</th>}
             <th scope="col" className="col-category">Categoria</th>
             <th scope="col" className="col-path" aria-sort={ariaSort("path")}>
               <button type="button" className="sort" onClick={() => { onSort("path"); }}>Posizione</button>
@@ -146,6 +150,7 @@ export function FindingsTable({
                   </Link>
                   <span className="rule">{item.rule_id}</span>
                 </td>
+                {showRepository && <td className="col-repository">{item.repository_name}</td>}
                 <td className="col-category">{CATEGORY_LABEL[item.category]}</td>
                 <td className="col-path mono" title={place ?? undefined}>
                   {place === null ? (
