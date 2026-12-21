@@ -117,7 +117,7 @@ Restano fuori: un voto o punteggio unico per repository, il grafo, la gestione d
 
 Nulla di quanto segue è ancora realizzato. I contratti entrano in `schemas/openapi.json` con il codice (ADR-0017).
 
-*Stato al 2026-12-20:* realizzati la correzione della scansione parziale (ADR-0018, emendamento), `GET /findings` e `GET /overview`, con i filtri `rule` e `path`. Il limite dei repository elencati è `CA_API_OVERVIEW_MAX_REPOSITORIES`, predefinito 500. Il 2026-12-21 sono arrivate le pagine di ingresso e panoramica e la lista `/finding`. Mancano il riepilogo di un repository e l'andamento.
+*Stato al 2026-12-20:* realizzati la correzione della scansione parziale (ADR-0018, emendamento), `GET /findings` e `GET /overview`, con i filtri `rule` e `path`. Il limite dei repository elencati è `CA_API_OVERVIEW_MAX_REPOSITORIES`, predefinito 500. Il 2026-12-21 sono arrivate le pagine di ingresso e panoramica e la lista `/finding`. Poi il riepilogo di un repository (`GET /repositories/{id}/overview`, limite `CA_API_OVERVIEW_MAX_ITEMS`, predefinito 10). Manca l'andamento.
 
 ### Prerequisito: la scansione parziale
 

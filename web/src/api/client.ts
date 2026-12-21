@@ -145,6 +145,8 @@ export function createClient(options: ClientOptions) {
       }),
     listAllFindings: (query: Query<"listAllFindings"> = {}, signal?: AbortSignal) =>
       json<Ok<"listAllFindings">>("GET", "/v1/findings", { query, signal }),
+    repositoryOverview: (repository: string, signal?: AbortSignal) =>
+      json<Ok<"getRepositoryOverview">>("GET", `/v1/repositories/${id(repository)}/overview`, { signal }),
     overview: (signal?: AbortSignal) => json<Ok<"getOverview">>("GET", "/v1/overview", { signal }),
     getFinding: (finding: string, signal?: AbortSignal) =>
       json<Ok<"getFinding">>("GET", `/v1/findings/${id(finding)}`, { signal }),

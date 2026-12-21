@@ -1211,3 +1211,10 @@ table.findings th[scope="row"] {
 .col-repository {
   white-space: nowrap;
 }
+.overview-eyebrow {
+  margin: 0 0 calc(-1 * var(--space-6));
+  font-weight: var(--font-weight-semibold);
+}
+.overview .banner {
+  margin: var(--space-2) 0 0;
+}

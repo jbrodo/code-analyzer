@@ -95,3 +95,19 @@ export function overview(over: Partial<Schemas["Overview"]> = {}): Schemas["Over
     ...over,
   };
 }
+
+export function repositoryOverview(over: Partial<Schemas["RepositoryOverview"]> = {}): Schemas["RepositoryOverview"] {
+  return {
+    repository: repository({ name: "acme/shop" }),
+    counts: counts(1, 2, 0, 1, 0, 1),
+    categories: [{ category: "sast", counts: counts(1, 2, 0, 1, 0, 1) }],
+    paths: [
+      { path: "app/db.py", counts: counts(1, 1) },
+      { path: "app/web.py", counts: counts(0, 1, 0, 1) },
+    ],
+    paths_truncated: true,
+    rules: [{ rule_id: "sql", counts: counts(1, 2) }],
+    rules_truncated: false,
+    ...over,
+  };
+}

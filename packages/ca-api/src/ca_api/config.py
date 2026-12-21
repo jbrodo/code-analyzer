@@ -48,6 +48,7 @@ class Settings:
     default_branches: tuple[str, ...] = ("main", "master")  # branch che contano come principali
     exception_max_days: int = 365  # durata massima di un'eccezione (ADR-0029)
     overview_max_repositories: int = 500  # repository elencati dalla panoramica (ADR-0029)
+    overview_max_items: int = 10  # percorsi e regole nel riepilogo di un repository (ADR-0029)
     max_ingests_per_hour: int = 120  # per repository, finestra mobile; 0 spegne il tetto
     max_concurrent_ingests: int = 4  # per tenant; 0 spegne il tetto
     web_dir: str | None = None  # la SPA compilata (immagine di rilascio, I-03); senza, solo l'API
@@ -97,5 +98,8 @@ class Settings:
             ),
             overview_max_repositories=_int(
                 source, "OVERVIEW_MAX_REPOSITORIES", cls.overview_max_repositories, minimum=1
+            ),
+            overview_max_items=_int(
+                source, "OVERVIEW_MAX_ITEMS", cls.overview_max_items, minimum=1
             ),
         )

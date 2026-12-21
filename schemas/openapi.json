@@ -1905,6 +1905,25 @@
         "title": "ParseStatus",
         "type": "string"
       },
+      "PathCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/Counts"
+          },
+          "path": {
+            "maxLength": 1000,
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "counts"
+        ],
+        "title": "PathCounts",
+        "type": "object"
+      },
       "PluginRun": {
         "additionalProperties": false,
         "else": {
@@ -2204,6 +2223,98 @@
         "title": "RepositoryCounts",
         "type": "object"
       },
+      "RepositoryOverview": {
+        "additionalProperties": false,
+        "examples": [
+          {
+            "categories": [],
+            "counts": {
+              "by_level": {
+                "alto": 2,
+                "basso": 0,
+                "critico": 1,
+                "medio": 0,
+                "senza_livello": 0
+              },
+              "total": 3,
+              "total_new": 1
+            },
+            "paths": [],
+            "paths_truncated": false,
+            "repository": {
+              "default_branch": "main",
+              "id": "0192f3a2-7c1e-7b55-9d0a-3f6c8e2b4a11",
+              "internet_facing": true,
+              "name": "acme/shop",
+              "provider": "github",
+              "tier": 1
+            },
+            "rules": [],
+            "rules_truncated": false
+          }
+        ],
+        "properties": {
+          "categories": {
+            "description": "Tutte le categorie se c'è una scansione corrente, altrimenti nessuna.",
+            "items": {
+              "$ref": "#/components/schemas/CategoryCounts"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "counts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Counts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nullo se il repository non ha una scansione corrente: assenza, non zero."
+          },
+          "paths": {
+            "description": "I percorsi con più finding aperti, poi per percorso. I finding senza percorso, come le dipendenze transitive, non compaiono.",
+            "items": {
+              "$ref": "#/components/schemas/PathCounts"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "paths_truncated": {
+            "description": "Vero se i percorsi superano il limite.",
+            "title": "Paths Truncated",
+            "type": "boolean"
+          },
+          "repository": {
+            "$ref": "#/components/schemas/RepositorySummary"
+          },
+          "rules": {
+            "description": "Le regole con più finding aperti, poi per regola.",
+            "items": {
+              "$ref": "#/components/schemas/RuleCounts"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "rules_truncated": {
+            "description": "Vero se le regole superano il limite.",
+            "title": "Rules Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "repository",
+          "counts",
+          "categories",
+          "paths",
+          "paths_truncated",
+          "rules",
+          "rules_truncated"
+        ],
+        "title": "RepositoryOverview",
+        "type": "object"
+      },
       "RepositoryPage": {
         "additionalProperties": false,
         "properties": {
@@ -2448,6 +2559,25 @@
         ],
         "title": "Role",
         "type": "string"
+      },
+      "RuleCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/Counts"
+          },
+          "rule_id": {
+            "maxLength": 500,
+            "title": "Rule Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_id",
+          "counts"
+        ],
+        "title": "RuleCounts",
+        "type": "object"
       },
       "ScanDetail": {
         "additionalProperties": false,
@@ -4385,6 +4515,95 @@
           }
         ],
         "summary": "Grafo dei moduli della scansione corrente",
+        "x-required-roles": "lettore, triage, approvatore, amministratore"
+      }
+    },
+    "/v1/repositories/{id}/overview": {
+      "get": {
+        "description": "Gli stessi conteggi della panoramica per un repository, più i percorsi e le regole con più finding aperti. Ogni conteggio è il `total` della lista del repository con i filtri corrispondenti (ADR-0029, emendamento del 2026-12-20).",
+        "operationId": "getRepositoryOverview",
+        "parameters": [
+          {
+            "description": "Identificativo opaco.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Identificativo opaco.",
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Token mancante o non valido."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Azione non permessa dal ruolo o dall'identità."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Risorsa inesistente, o di un altro tenant (l'esistenza non si rivela)."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Richiesta non valida."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Errore interno, senza traccia né messaggio interno."
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          }
+        ],
+        "summary": "Riepilogo dei finding aperti di un repository",
         "x-required-roles": "lettore, triage, approvatore, amministratore"
       }
     },

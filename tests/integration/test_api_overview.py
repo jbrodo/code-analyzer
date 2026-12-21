@@ -257,3 +257,74 @@ def test_another_tenant_sees_none_of_these_counts(env: Env, database) -> None:
     data = client.get("/v1/overview", headers=headers).json()
     assert data["totals"]["total"] == 0 and data["repositories"] == []
     assert client.get("/v1/findings", headers=headers).json()["total"] == 0
+
+
+def repo_id(env: Env, name: str) -> str:
+    rows = get(env, "/v1/overview")["repositories"]
+    return next(i["repository"]["id"] for i in rows if i["repository"]["name"] == name)
+
+
+def same_rule(item: Any, rule: str) -> Any:
+    return item.model_copy(update={"rule_id": rule})
+
+
+def test_every_count_of_a_repository_summary_is_the_total_of_its_list(env: Env) -> None:
+    upload(
+        env,
+        SHOP,
+        [
+            same_rule(finding("a", level=Level.CRITICAL, path="app/db.py"), "sql"),
+            same_rule(finding("b", level=Level.HIGH, path="app/db.py"), "sql"),
+            same_rule(finding("c", level=Level.MEDIUM, path="app/web.py"), "sql"),
+            finding("d", level=Level.LOW, path="app/web.py"),
+            finding("e", level=Level.HIGH, category=Category.DEPENDENCY, path=None),
+            finding("f", category=Category.QUALITY, path="lib/x.py"),
+        ],
+    )
+    shop = repo_id(env, "acme/shop")
+    data = get(env, f"/v1/repositories/{shop}/overview")
+    assert data["repository"]["name"] == "acme/shop" and data["counts"]["total"] == 6
+
+    def listed(**params: Any) -> tuple[int, int]:
+        page = get(env, f"/v1/repositories/{shop}/findings", status=OPEN, limit=1, **params)
+        return page["total"], page["total_new"]
+
+    def check(counts: dict[str, Any], **params: Any) -> None:
+        assert (counts["total"], counts["total_new"]) == listed(**params), params
+        for name in LEVELS:
+            assert counts["by_level"][name] == listed(level=name, **params)[0], (name, params)
+
+    check(data["counts"])
+    for item in data["categories"]:
+        check(item["counts"], category=item["category"])
+    for item in data["paths"]:
+        check(item["counts"], path=item["path"])
+    for item in data["rules"]:
+        check(item["counts"], rule=item["rule_id"])
+    # i primi per numero, a pari numero in ordine; il finding senza percorso non c'è
+    assert [p["path"] for p in data["paths"]] == ["app/db.py", "app/web.py", "lib/x.py"]
+    assert [r["rule_id"] for r in data["rules"]][0] == "sql"
+    assert data["rules"][0]["counts"]["total"] == 3
+    assert data["paths_truncated"] is False and data["rules_truncated"] is False
+
+
+def test_a_repository_summary_is_capped_by_configuration(env: Env) -> None:
+    seed(env)
+    env.client.app.state.settings = Settings(overview_max_items=1)  # type: ignore[attr-defined]
+    data = get(env, f"/v1/repositories/{repo_id(env, 'acme/shop')}/overview")
+    assert len(data["paths"]) == 1 and data["paths_truncated"] is True
+    assert len(data["rules"]) == 1 and data["rules_truncated"] is True
+    assert data["counts"]["total"] == 5  # i conteggi restano completi
+
+
+def test_a_repository_without_a_current_scan_has_no_counts(env: Env) -> None:
+    seed(env)
+    docs = next(
+        i["repository"]["id"]
+        for i in get(env, "/v1/overview")["repositories"]
+        if i["repository"]["name"] == "acme/docs"
+    )
+    data = get(env, f"/v1/repositories/{docs}/overview")
+    assert data["counts"] is None and data["categories"] == data["paths"] == data["rules"] == []
+    unknown = env.client.get(f"/v1/repositories/{uuid.uuid4()}/overview", headers=env.user(*READER))
+    assert unknown.status_code == 404

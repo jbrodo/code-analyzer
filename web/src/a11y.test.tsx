@@ -14,10 +14,11 @@ import { violations } from "@/a11y";
 import { FindingPanel } from "@/features/finding/FindingPanel";
 import { FindingsPage } from "@/features/findings/FindingsPage";
 import { OverviewPage } from "@/features/overview/OverviewPage";
+import { RepositoryOverviewPage } from "@/features/overview/RepositoryOverviewPage";
 import { Welcome } from "@/features/welcome/Welcome";
 import { ScanPage } from "@/features/scans/ScanPage";
 import { ScansPage } from "@/features/scans/ScansPage";
-import { REPO, counts, detail, item, overview, page, repository, scan, scanDetail, uuid } from "@/fixtures";
+import { REPO, counts, detail, item, overview, page, repository, repositoryOverview, scan, scanDetail, uuid } from "@/fixtures";
 import { Shell } from "@/layout/Shell";
 import { renderInSession } from "@/test-utils";
 
@@ -78,6 +79,8 @@ const states: [string, () => void, () => Promise<unknown>][] = [
   ["panoramica: nessun finding, una parziale", () => renderInSession(<OverviewPage />, client({ overview: () => Promise.resolve(overview({ totals: counts(), repositories: [{ repository: repository({ current_scan: scan(1, { status: "partial" }) }), counts: counts() }] })) })), () => screen.findByText(/Zero finding da una scansione parziale/)],
   ["panoramica: errore", () => renderInSession(<OverviewPage />, client({ overview: () => Promise.reject(new ApiError(500, "internal-error", null)) })), () => screen.findByRole("alert")],
   ["tutti i repository: lista", () => renderInSession(<Routes><Route path="/finding" element={<FindingsPage />} /></Routes>, client({ listAllFindings: () => Promise.resolve(page([item(1, { repository_name: "acme/pay" })])), listRepositories: () => Promise.resolve({ items: [repository()], next_cursor: null }) }), `/finding?repository=${REPO}&rule=r-1`), () => screen.findByText("acme/pay")],
+  ["riepilogo: con finding", () => renderInSession(<Routes><Route path="/r/:repository/panoramica" element={<RepositoryOverviewPage />} /></Routes>, client({ repositoryOverview: () => Promise.resolve(repositoryOverview()) }), `/r/${REPO}/panoramica`), () => screen.findByRole("heading", { name: "Percorsi con più finding" })],
+  ["riepilogo: nessuna scansione", () => renderInSession(<Routes><Route path="/r/:repository/panoramica" element={<RepositoryOverviewPage />} /></Routes>, client({ repositoryOverview: () => Promise.resolve(repositoryOverview({ counts: null, categories: [], paths: [], rules: [], repository: repository({ current_scan: null }) })) }), `/r/${REPO}/panoramica`), () => screen.findByText("Nessuna scansione ricevuta")],
   ["ingresso", () => render(<Welcome onSignIn={() => undefined} ended={false} />), () => screen.findByRole("button", { name: "Accedi" })],
   ["ingresso: sessione chiusa", () => render(<Welcome onSignIn={() => undefined} ended />), () => screen.findByText("Sessione chiusa.")],
 ];
