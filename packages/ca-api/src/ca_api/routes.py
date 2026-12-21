@@ -33,6 +33,7 @@ from ca_api.models import (
     FindingPatch,
     Me,
     Overview,
+    RepositoryOverview,
     RepositoryPage,
     RepositoryPatch,
     RepositorySummary,
@@ -410,6 +411,28 @@ def get_overview(request: Request, identity: Reader) -> Overview:
             session,
             today=request.app.state.clock.now().date(),
             max_repositories=request.app.state.settings.overview_max_repositories,
+        )
+
+
+@router.get(
+    "/repositories/{id}/overview",
+    operation_id="getRepositoryOverview",
+    response_model=RepositoryOverview,
+    summary="Riepilogo dei finding aperti di un repository",
+    description=(
+        "Gli stessi conteggi della panoramica per un repository, più i percorsi e le regole con "
+        "più finding aperti. Ogni conteggio è il `total` della lista del repository con i filtri "
+        "corrispondenti (ADR-0029, emendamento del 2026-12-20)."
+    ),
+    openapi_extra=roles(READ),
+)
+def get_repository_overview(request: Request, identity: Reader, id: ID) -> RepositoryOverview:
+    with session_for(request, identity) as session:
+        return overview.repository_overview(
+            session,
+            reads.get_repository(session, id),
+            today=request.app.state.clock.now().date(),
+            max_items=request.app.state.settings.overview_max_items,
         )
 
 

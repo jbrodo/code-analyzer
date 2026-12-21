@@ -22,15 +22,15 @@ const PLURAL: Record<Level, [string, string]> = {
 };
 
 /** L'indirizzo della lista di tutti i repository con questi filtri: ha tante righe quante dice il numero. */
-export function listHref(patch: Partial<Filters>): string {
+export function listHref(patch: Partial<Filters>, base = "/finding"): string {
   const params = toParams({ ...parseFilters(new URLSearchParams()), ...patch });
-  return params.size > 0 ? `/finding?${params.toString()}` : "/finding";
+  return params.size > 0 ? `${base}?${params.toString()}` : base;
 }
 
-const plural = (n: number, one: string, many: string) => `${String(n)} ${n === 1 ? one : many}`;
+export const plural = (n: number, one: string, many: string) => `${String(n)} ${n === 1 ? one : many}`;
 
 /** Un numero: un collegamento alla lista filtrata se è maggiore di zero, testo se è zero. */
-function Count({ value, href, label }: { value: number; href: string; label: string }) {
+export function Count({ value, href, label }: { value: number; href: string; label: string }) {
   if (value === 0) return <span className="count-zero">0</span>;
   return (
     <Link to={href} className="count-link" aria-label={`${String(value)} ${label}`}>
@@ -39,21 +39,25 @@ function Count({ value, href, label }: { value: number; href: string; label: str
   );
 }
 
-/** Il titolo con il dato che conta: i finding del livello più alto presente, e in quanti repository. */
-function headline(data: Overview): string {
-  const level = LEVELS.find((l) => data.totals.by_level[l] > 0);
+/** Il titolo con il dato che conta: i finding del livello più alto presente (e dove, se si sa). */
+export function headline(totals: Counts, where: (level: Level) => string = () => ""): string {
+  const level = LEVELS.find((l) => totals.by_level[l] > 0);
   if (level === undefined) {
-    return data.totals.total > 0
-      ? `${plural(data.totals.total, "finding", "finding")} senza livello`
-      : "Nessun finding aperto";
+    return totals.total > 0 ? `${plural(totals.total, "finding", "finding")} senza livello` : "Nessun finding aperto";
   }
-  const where = data.repositories.filter((r) => (r.counts?.by_level[level] ?? 0) > 0).length;
   const [one, many] = PLURAL[level];
-  const count = data.totals.by_level[level];
-  return `${String(count)} finding ${count === 1 ? one : many}${where > 0 ? ` in ${plural(where, "repository", "repository")}` : ""}`;
+  const count = totals.by_level[level];
+  return `${String(count)} finding ${count === 1 ? one : many}${where(level)}`;
 }
 
-function ErrorBlock({ error, retry, what }: { error: ApiError; retry: () => void; what: string }) {
+function inRepositories(data: Overview) {
+  return (level: Level) => {
+    const where = data.repositories.filter((r) => (r.counts?.by_level[level] ?? 0) > 0).length;
+    return where > 0 ? ` in ${plural(where, "repository", "repository")}` : "";
+  };
+}
+
+export function ErrorBlock({ error, retry, what }: { error: ApiError; retry: () => void; what: string }) {
   return (
     <div role="alert" className="state-text">
       <h2>{what}: richiesta non riuscita</h2>
@@ -65,26 +69,28 @@ function ErrorBlock({ error, retry, what }: { error: ApiError; retry: () => void
   );
 }
 
-function LevelCells({ counts, filter, name }: { counts: Counts; filter: Partial<Filters>; name: string }) {
+export function LevelCells({
+  counts, filter, name, base = "/finding",
+}: { counts: Counts; filter: Partial<Filters>; name: string; base?: string }) {
   return (
     <>
       {LEVELS.map((level) => (
         <td key={level} className="num" data-level={counts.by_level[level] > 0 ? level : undefined}>
           <Count
             value={counts.by_level[level]}
-            href={listHref({ ...filter, level: [level] })}
+            href={listHref({ ...filter, level: [level] }, base)}
             label={`finding di livello ${LEVEL_LABEL[level].toLowerCase()} in ${name}`}
           />
         </td>
       ))}
       <td className="num">
-        <Count value={counts.total} href={listHref(filter)} label={`finding aperti in ${name}`} />
+        <Count value={counts.total} href={listHref(filter, base)} label={`finding aperti in ${name}`} />
       </td>
     </>
   );
 }
 
-function CountsHead({ first }: { first: string }) {
+export function CountsHead({ first }: { first: string }) {
   return (
     <thead>
       <tr>
@@ -98,7 +104,7 @@ function CountsHead({ first }: { first: string }) {
   );
 }
 
-function Dashes() {
+export function Dashes() {
   return (
     <>
       {[...LEVELS, "total"].map((key) => (
@@ -122,7 +128,7 @@ function RepositoryTable({ data }: { data: Overview }) {
               return (
                 <tr key={repository.id}>
                   <th scope="row">
-                    <Link to={`/r/${repository.id}`}>{repository.name}</Link>
+                    <Link to={`/r/${repository.id}/panoramica`}>{repository.name}</Link>
                     {scan === null || scan === undefined ? (
                       <span className="sub">Nessuna scansione ricevuta</span>
                     ) : scan.status === "partial" ? (
@@ -239,7 +245,7 @@ function Summary({ data }: { data: Overview }) {
   return (
     <header className="overview-head">
       <h1>
-        {headline(data)}
+        {headline(data.totals, inRepositories(data))}
         {none && partial.length > 0 && `, ma ${partial.length === 1 ? "una scansione è parziale" : `${String(partial.length)} scansioni sono parziali`}`}
       </h1>
       {none ? (

@@ -136,6 +136,7 @@ def test_every_route_answers_what_the_openapi_declares(env: Env) -> None:
         new=True,
     )
     get("/v1/overview", "/v1/overview", "readers")
+    get(f"/v1/repositories/{repo}/overview", "/v1/repositories/{id}/overview", "readers")
     every = get("/v1/findings", "/v1/findings", "readers", limit=2, repository=[repo])
     assert every.status_code == 200 and every.json()["next_cursor"]
     exact = {"rule": ["r-a"], "path": ["app/run.py"]}

@@ -175,6 +175,26 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/v1/repositories/{id}/overview": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Riepilogo dei finding aperti di un repository
+         * @description Gli stessi conteggi della panoramica per un repository, più i percorsi e le regole con più finding aperti. Ogni conteggio è il `total` della lista del repository con i filtri corrispondenti (ADR-0029, emendamento del 2026-12-20).
+         */
+        readonly get: operations["getRepositoryOverview"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/v1/repositories/{id}/sbom": {
         readonly parameters: {
             readonly query?: never;
@@ -1019,6 +1039,12 @@ export interface components {
          * @enum {string}
          */
         readonly ParseStatus: "completa" | "parziale";
+        /** PathCounts */
+        readonly PathCounts: {
+            readonly counts: components["schemas"]["Counts"];
+            /** Path */
+            readonly path: string;
+        };
         /** PluginRun */
         readonly PluginRun: {
             /** Digest */
@@ -1127,6 +1153,65 @@ export interface components {
             readonly counts: components["schemas"]["Counts"] | null;
             readonly repository: components["schemas"]["RepositorySummary"];
         };
+        /**
+         * RepositoryOverview
+         * @example {
+         *       "categories": [],
+         *       "counts": {
+         *         "by_level": {
+         *           "alto": 2,
+         *           "basso": 0,
+         *           "critico": 1,
+         *           "medio": 0,
+         *           "senza_livello": 0
+         *         },
+         *         "total": 3,
+         *         "total_new": 1
+         *       },
+         *       "paths": [],
+         *       "paths_truncated": false,
+         *       "repository": {
+         *         "default_branch": "main",
+         *         "id": "0192f3a2-7c1e-7b55-9d0a-3f6c8e2b4a11",
+         *         "internet_facing": true,
+         *         "name": "acme/shop",
+         *         "provider": "github",
+         *         "tier": 1
+         *       },
+         *       "rules": [],
+         *       "rules_truncated": false
+         *     }
+         */
+        readonly RepositoryOverview: {
+            /**
+             * Categories
+             * @description Tutte le categorie se c'è una scansione corrente, altrimenti nessuna.
+             */
+            readonly categories: readonly components["schemas"]["CategoryCounts"][];
+            /** @description Nullo se il repository non ha una scansione corrente: assenza, non zero. */
+            readonly counts: components["schemas"]["Counts"] | null;
+            /**
+             * Paths
+             * @description I percorsi con più finding aperti, poi per percorso. I finding senza percorso, come le dipendenze transitive, non compaiono.
+             */
+            readonly paths: readonly components["schemas"]["PathCounts"][];
+            /**
+             * Paths Truncated
+             * @description Vero se i percorsi superano il limite.
+             */
+            readonly paths_truncated: boolean;
+            readonly repository: components["schemas"]["RepositorySummary"];
+            /**
+             * Rules
+             * @description Le regole con più finding aperti, poi per regola.
+             */
+            readonly rules: readonly components["schemas"]["RuleCounts"][];
+            /**
+             * Rules Truncated
+             * @description Vero se le regole superano il limite.
+             */
+            readonly rules_truncated: boolean;
+        };
         /** RepositoryPage */
         readonly RepositoryPage: {
             /** Items */
@@ -1214,6 +1299,12 @@ export interface components {
          * @enum {string}
          */
         readonly Role: "lettore" | "triage" | "approvatore" | "amministratore";
+        /** RuleCounts */
+        readonly RuleCounts: {
+            readonly counts: components["schemas"]["Counts"];
+            /** Rule Id */
+            readonly rule_id: string;
+        };
         /**
          * ScanDetail
          * @description I campi del report che non sono finding (ADR-0029): il server li ha dal report.
@@ -2166,6 +2257,74 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["Graph"];
+                };
+            };
+            /** @description Token mancante o non valido. */
+            readonly 401: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Azione non permessa dal ruolo o dall'identità. */
+            readonly 403: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Risorsa inesistente, o di un altro tenant (l'esistenza non si rivela). */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Richiesta non valida. */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Errore interno, senza traccia né messaggio interno. */
+            readonly 500: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readonly getRepositoryOverview: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                /** @description Identificativo opaco. */
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["RepositoryOverview"];
                 };
             };
             /** @description Token mancante o non valido. */

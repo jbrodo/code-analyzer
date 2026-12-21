@@ -6,6 +6,7 @@ import { useClient } from "@/auth/session";
 import { FindingPanel } from "@/features/finding/FindingPanel";
 import { FindingsPage } from "@/features/findings/FindingsPage";
 import { OverviewPage } from "@/features/overview/OverviewPage";
+import { RepositoryOverviewPage } from "@/features/overview/RepositoryOverviewPage";
 import { ScanPage } from "@/features/scans/ScanPage";
 import { ScansPage } from "@/features/scans/ScansPage";
 import { age } from "@/lib/format";
@@ -66,14 +67,20 @@ function ScanStatus({ repository }: { repository: string }) {
 function SideNav({ repository }: { repository: string | null }) {
   const { pathname } = useLocation();
   const scans = repository !== null && pathname.startsWith(`/r/${repository}/scans`);
+  const summary = repository !== null && pathname === `/r/${repository}/panoramica`;
   const items = [
     { to: "/", label: "Panoramica", current: pathname === "/" },
     {
       to: repository === null ? "/finding" : `/r/${repository}`,
       label: "Finding",
-      current: pathname.startsWith("/finding") || (repository !== null && !scans),
+      current: pathname.startsWith("/finding") || (repository !== null && !scans && !summary),
     },
-    ...(repository === null ? [] : [{ to: `/r/${repository}/scans`, label: "Scansioni", current: scans }]),
+    ...(repository === null
+      ? []
+      : [
+          { to: `/r/${repository}/panoramica`, label: "Riepilogo", current: summary },
+          { to: `/r/${repository}/scans`, label: "Scansioni", current: scans },
+        ]),
   ];
   return (
     <nav className="side-nav" aria-label="Sezioni">
@@ -122,6 +129,7 @@ export function Shell() {
         <Route path="/r/:repository" element={<FindingsPage />}>
           <Route path="f/:finding" element={<FindingPanel />} />
         </Route>
+        <Route path="/r/:repository/panoramica" element={<RepositoryOverviewPage />} />
         <Route path="/r/:repository/scans" element={<ScansPage />} />
         <Route path="/r/:repository/scans/:scan" element={<ScanPage />} />
         <Route

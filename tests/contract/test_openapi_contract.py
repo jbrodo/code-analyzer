@@ -32,6 +32,7 @@ OPERATION_IDS = {
     ("get", "/v1/repositories/{id}/findings"): "listFindings",
     ("get", "/v1/findings"): "listAllFindings",
     ("get", "/v1/overview"): "getOverview",
+    ("get", "/v1/repositories/{id}/overview"): "getRepositoryOverview",
     ("get", "/v1/findings/{id}"): "getFinding",
     ("patch", "/v1/findings/{id}"): "patchFinding",
     ("get", "/v1/repositories/{id}/sbom"): "getRepositorySbom",

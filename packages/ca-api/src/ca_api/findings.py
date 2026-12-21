@@ -143,6 +143,7 @@ class Listing:
     active: ColumnElement[bool]
     is_new: ColumnElement[bool]
     scope_row: ScanRow | None
+    path: ColumnElement[Any]
 
 
 def build_listing(
@@ -220,7 +221,18 @@ def build_listing(
             )
         )
     return Listing(
-        f, o, r, cur, source, conditions, level_expr, effective, active, is_new, scope_row
+        f,
+        o,
+        r,
+        cur,
+        source,
+        conditions,
+        level_expr,
+        effective,
+        active,
+        is_new,
+        scope_row,
+        path_expr,
     )
 
 

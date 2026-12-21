@@ -476,7 +476,7 @@ Il contratto è `schemas/openapi.json`, generato dal codice e verificato in CI (
 | GET | `/v1/repositories/{id}/graph` | Grafo moduli | lettore |
 | GET | `/v1/me`, `/v1/service-context`, `/v1/health` | Identità e ruoli; contesto del servizio per la pipeline; salute | utente; pipeline; nessuno |
 
-Per l'MVP (ADR-0029, emendamento del 2026-12-20): `GET /v1/findings` (lista su tutti i repository) e `GET /v1/overview` (conteggi per repository e categoria) sono realizzati, per il ruolo lettore; `GET /v1/repositories/{id}/overview` e `GET /v1/trend` sono definiti e non ancora realizzati. Le due liste accettano anche `rule` e `path`, a confronto esatto.
+Per l'MVP (ADR-0029, emendamento del 2026-12-20): `GET /v1/findings` (lista su tutti i repository) e `GET /v1/overview` (conteggi per repository e categoria) sono realizzati, per il ruolo lettore; anche `GET /v1/repositories/{id}/overview` (riepilogo di un repository); `GET /v1/trend` è definito e non ancora realizzato. Le due liste accettano anche `rule` e `path`, a confronto esatto.
 
 Non in Fase 2: `POST /v1/findings/{id}/agents/run` e i webhook (Fase 3). Il server non avvia scansioni (ADR-0016).
 

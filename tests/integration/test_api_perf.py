@@ -130,6 +130,9 @@ def test_the_finding_list_at_the_volume_of_saleor(env: Env) -> None:
     # panoramica e lista di tutti i repository (ADR-0029, emendamento del 2026-12-20)
     median, overview = timed(env, "/v1/overview")
     table.append(("panoramica", median))
+    median, summary = timed(env, f"/v1/repositories/{repo}/overview")
+    table.append(("riepilogo del repository", median))
+    assert summary["counts"]["total"] == VOLUME
     assert overview["totals"]["total"] == VOLUME
     median, _ = timed(env, "/v1/findings", limit=50)
     table.append(("lista di tutti i repository, 50", median))
@@ -148,6 +151,9 @@ def test_the_finding_list_at_the_volume_of_saleor(env: Env) -> None:
             assert page["total"] == VOLUME
     median, overview = timed(env, "/v1/overview")
     table.append(("dopo una parziale: panoramica", median))
+    median, summary = timed(env, f"/v1/repositories/{repo}/overview")
+    table.append(("dopo una parziale: riepilogo del repository", median))
+    assert summary["counts"]["total"] == VOLUME
     assert overview["totals"]["total"] == VOLUME
 
     for name, seconds in table:

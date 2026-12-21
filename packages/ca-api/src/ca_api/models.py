@@ -110,17 +110,18 @@ class ScanSummary(_Strict):
     duration_seconds: Annotated[float, Field(ge=0)]
 
 
+_REPOSITORY_EXAMPLE: dict[str, JsonValue] = {
+    "id": _UUID_2,
+    "provider": "github",
+    "name": "acme/shop",
+    "default_branch": "main",
+    "tier": 1,
+    "internet_facing": True,
+}
+
+
 class RepositorySummary(_Strict):
-    model_config = _examples(
-        {
-            "id": _UUID_2,
-            "provider": "github",
-            "name": "acme/shop",
-            "default_branch": "main",
-            "tier": 1,
-            "internet_facing": True,
-        }
-    )
+    model_config = _examples(_REPOSITORY_EXAMPLE)
 
     id: UUID
     provider: Literal["github", "gitlab"]
@@ -315,6 +316,51 @@ class Overview(_Strict):
         description="Vero se i repository superano il limite di configurazione; i totali no."
     )
     categories: list[CategoryCounts] = Field(description="Sempre tutte le categorie.")
+
+
+class PathCounts(_Strict):
+    path: Annotated[str, Field(max_length=1000)]
+    counts: Counts
+
+
+class RuleCounts(_Strict):
+    rule_id: Annotated[str, Field(max_length=500)]
+    counts: Counts
+
+
+class RepositoryOverview(_Strict):
+    model_config = _examples(
+        {
+            "repository": _REPOSITORY_EXAMPLE,
+            "counts": {
+                "total": 3,
+                "total_new": 1,
+                "by_level": {"critico": 1, "alto": 2, "medio": 0, "basso": 0, "senza_livello": 0},
+            },
+            "categories": [],
+            "paths": [],
+            "paths_truncated": False,
+            "rules": [],
+            "rules_truncated": False,
+        }
+    )
+
+    repository: RepositorySummary
+    counts: Counts | None = Field(
+        description="Nullo se il repository non ha una scansione corrente: assenza, non zero."
+    )
+    categories: list[CategoryCounts] = Field(
+        description="Tutte le categorie se c'è una scansione corrente, altrimenti nessuna."
+    )
+    paths: list[PathCounts] = Field(
+        description=(
+            "I percorsi con più finding aperti, poi per percorso. I finding senza percorso, come "
+            "le dipendenze transitive, non compaiono."
+        )
+    )
+    paths_truncated: StrictBool = Field(description="Vero se i percorsi superano il limite.")
+    rules: list[RuleCounts] = Field(description="Le regole con più finding aperti, poi per regola.")
+    rules_truncated: StrictBool = Field(description="Vero se le regole superano il limite.")
 
 
 class ExceptionRecord(_Strict):
