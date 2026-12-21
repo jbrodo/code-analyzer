@@ -8,6 +8,7 @@ l'ingestione: l'API non lo rende assegnabile.
 """
 
 import uuid
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -24,7 +25,7 @@ from sqlalchemy import (
     select,
     tuple_,
 )
-from sqlalchemy.orm import Session, aliased
+from sqlalchemy.orm import Session, aliased, join
 
 from ca_api.access import binding_of, decode_cursor, encode_cursor, not_found
 from ca_api.auth.verify import Identity
@@ -76,17 +77,16 @@ def _is_partial(scope_row: ScanRow | None) -> bool:
     return scope_row is not None and scope_row.status == "partial"
 
 
-def _last_main_scan(finding: Any, repository: Repository) -> Any:
+def _last_main_scan(finding: Any, branch: Any) -> Any:
     """La scansione del branch principale che ha visto il finding per ultima: `last_seen` è il suo
     inizio (ADR-0018). Nulla se la conservazione l'ha cancellata."""
-    branch = repository.default_branch
     return (
         select(ScanRow.id)
         .join(FindingOccurrence, FindingOccurrence.scan_id == ScanRow.id)
         .where(
             FindingOccurrence.finding_id == finding.id,
             ScanRow.kind == "full",
-            ScanRow.ref.in_([branch, f"refs/heads/{branch}"]),
+            or_(ScanRow.ref == branch, ScanRow.ref == func.concat("refs/heads/", branch)),
             ScanRow.started_at == finding.last_seen,
         )
         .order_by(ScanRow.id.desc())
@@ -103,60 +103,114 @@ def _active_exception(finding: Any, scope: Any, today: date) -> ColumnElement[bo
     )
 
 
-def list_findings(
-    session: Session,
-    repository: Repository,
+@dataclass(frozen=True)
+class Filters:
+    level: list[Level] | None = None
+    category: list[Category] | None = None
+    status: list[Status] | None = None
+    tool: list[str] | None = None
+    new: bool | None = None
+    q: str | None = None
+    rule: list[str] | None = None
+    path: list[str] | None = None
+
+    def key(self) -> list[Any]:
+        return [
+            sorted(x.value for x in self.level or []),
+            sorted(x.value for x in self.category or []),
+            sorted(x.value for x in self.status or []),
+            sorted(self.tool or []),
+            self.new,
+            self.q,
+            sorted(self.rule or []),
+            sorted(self.path or []),
+        ]
+
+
+@dataclass
+class Listing:
+    """La lista come espressione SQL: la usano sia le pagine sia i conteggi (ADR-0029, emendamento
+    del 2026-12-20), così un conteggio è per costruzione il `total` della lista corrispondente."""
+
+    f: Any
+    o: Any
+    r: Any
+    current: Any
+    source: Any
+    conditions: list[ColumnElement[bool]]
+    level: ColumnElement[Any]
+    effective: ColumnElement[Any]
+    active: ColumnElement[bool]
+    is_new: ColumnElement[bool]
+    scope_row: ScanRow | None
+
+
+def build_listing(
+    repositories: list[uuid.UUID] | None,
+    filters: Filters,
     *,
-    scan: uuid.UUID | None,
-    level: list[Level] | None,
-    category: list[Category] | None,
-    status: list[Status] | None,
-    tool: list[str] | None,
-    new: bool | None,
-    q: str | None,
-    sort: SortKey,
-    limit: int,
-    cursor: str | None,
     today: date,
-) -> FindingPage:
-    scope = _scope_scan(session, repository, scan)
-    scope_row = session.get(ScanRow, scope) if scope is not None else None
-    f, o = Finding, aliased(FindingOccurrence)
-    wanted_status = {s.value for s in status or []}
-    # Una scansione corrente parziale non ha visto i finding dei plugin falliti: restano aperti, con
-    # l'ultima occorrenza del branch principale (ADR-0018, emendamento del 2026-12-20).
-    carries = False
-    seen_in: Any = scope
-    if scan is None and scope_row is not None and _is_partial(scope_row):
-        carries = True
+    scope_row: ScanRow | None = None,
+) -> Listing:
+    """Senza `scope_row`, lo stato corrente di ciascun repository: le occorrenze della sua scansione
+    corrente e, se quella è parziale, i finding aperti che non ha visto, con l'ultima occorrenza
+    del branch principale (ADR-0018). Con `scope_row`, le sole occorrenze di quella scansione."""
+    f, o, r, cur = Finding, aliased(FindingOccurrence), Repository, aliased(ScanRow)
+    if scope_row is not None:
+        seen_in: Any = literal(scope_row.id)
+        in_scope: ColumnElement[bool] = o.id.is_not(None)
+        if scope_row.kind == "pr":
+            is_new: ColumnElement[bool] = o.baseline_state == "new"
+        else:
+            is_new = and_(o.id.is_not(None), f.first_seen == scope_row.started_at)
+    else:
+        partial = cur.status == "partial"
         seen_in = case(
-            (f.last_seen == scope_row.started_at, scope),
-            else_=_last_main_scan(f, repository).correlate(f).scalar_subquery(),
+            (
+                and_(partial, f.last_seen != cur.started_at),
+                _last_main_scan(f, r.default_branch).correlate(f, r).scalar_subquery(),
+            ),
+            else_=r.current_scan_id,
         )
-    joined = and_(o.finding_id == f.id, o.scan_id == seen_in)
+        # anche senza occorrenza, se la conservazione l'ha cancellata
+        in_scope = or_(
+            o.id.is_not(None),
+            and_(partial, f.first_seen.is_not(None), f.status != "risolto"),
+        )
+        is_new = and_(o.id.is_not(None), f.first_seen == cur.started_at)
+    source = (
+        join(f, r, r.id == f.repository_id)
+        .outerjoin(cur, cur.id == r.current_scan_id)
+        .outerjoin(o, and_(o.finding_id == f.id, o.scan_id == seen_in))
+    )
     active = _active_exception(f, o.scan_id, today)
     effective = case((and_(f.status.in_(EFFECTIVE_OPEN), active), "accettato"), else_=f.status)
     level_expr = func.coalesce(o.level, f.data["level"].astext)
+    path_expr = func.coalesce(o.path, f.data["location"]["path"].astext)
 
-    conditions: list[ColumnElement[bool]] = [f.repository_id == repository.id]
-    in_scope = o.id.is_not(None)
-    if carries:  # anche senza occorrenza, se la conservazione l'ha cancellata
-        in_scope = and_(f.first_seen.is_not(None), f.status != "risolto")
+    wanted_status = {s.value for s in filters.status or []}
+    conditions: list[ColumnElement[bool]] = []
+    if repositories is not None:
+        conditions.append(f.repository_id.in_(repositories))
     if "risolto" in wanted_status:
         in_scope = or_(in_scope, f.status == "risolto")  # i risolti solo se il filtro li chiede
     conditions.append(in_scope)
-    if level:
-        conditions.append(level_expr.in_([item.value for item in level]))
-    if category:
-        conditions.append(f.category.in_([item.value for item in category]))
+    if filters.level:
+        conditions.append(level_expr.in_([item.value for item in filters.level]))
+    if filters.category:
+        conditions.append(f.category.in_([item.value for item in filters.category]))
     if wanted_status:
         conditions.append(effective.in_(wanted_status))
-    if tool:
-        conditions.append(or_(*[f.data["tools"].contains([t]) for t in tool]))
-    is_new = _is_new(f, o, scope_row)
-    if new is not None:
-        conditions.append(is_new if new else ~is_new)
-    if q:
+    if filters.tool:
+        conditions.append(or_(*[f.data["tools"].contains([t]) for t in filters.tool]))
+    if filters.rule:
+        conditions.append(f.rule_id.in_(filters.rule))
+    if filters.path:
+        conditions.append(path_expr.in_(filters.path))
+    if filters.new is not None:
+        conditions.append(is_new if filters.new else ~is_new)
+    if filters.q:
+        q = filters.q
         conditions.append(
             or_(
                 f.title.icontains(q, autoescape=True),
@@ -165,13 +219,39 @@ def list_findings(
                 f.data["location"]["purl"].astext.icontains(q, autoescape=True),
             )
         )
+    return Listing(
+        f, o, r, cur, source, conditions, level_expr, effective, active, is_new, scope_row
+    )
 
-    rank = case(*[(level_expr == name, value) for name, value in LEVEL_RANK.items()], else_=4)
+
+def list_findings(
+    session: Session,
+    repositories: list[Repository] | None,
+    filters: Filters,
+    *,
+    scan: uuid.UUID | None,
+    sort: SortKey,
+    limit: int,
+    cursor: str | None,
+    today: date,
+) -> FindingPage:
+    """Una pagina della lista. `repositories` nullo: tutti i repository del tenant. `scan` vale solo
+    con un repository."""
+    scope_row = None
+    if scan is not None:
+        assert repositories is not None and len(repositories) == 1
+        scope = _scope_scan(session, repositories[0], scan)
+        scope_row = session.get(ScanRow, scope)
+    ids = None if repositories is None else [x.id for x in repositories]
+    view = build_listing(ids, filters, today=today, scope_row=scope_row)
+    f, o, r = view.f, view.o, view.r
+
+    rank = case(*[(view.level == name, value) for name, value in LEVEL_RANK.items()], else_=4)
     first_seen_key = -func.coalesce(func.extract("epoch", f.first_seen), 0.0)
     keys: dict[SortKey, list[ColumnElement[Any]]] = {
         SortKey.IMPACT: [
             rank,
-            case((is_new, 0), else_=1),
+            case((view.is_new, 0), else_=1),
             first_seen_key,
             cast(f.id, String),
         ],
@@ -183,18 +263,13 @@ def list_findings(
     order = keys[sort]
     labels = [expr.label(f"k{i}") for i, expr in enumerate(order)]
     binding = binding_of(
-        str(repository.id),
-        str(scope),
-        sorted(x.value for x in level or []),
-        sorted(x.value for x in category or []),
-        sorted(wanted_status),
-        sorted(tool or []),
-        new,
-        q,
+        sorted(str(i) for i in ids) if ids is not None else None,
+        str(scan),
+        *filters.key(),
         sort.value,
     )
 
-    page_conditions = list(conditions)
+    page_conditions = list(view.conditions)
     if cursor is not None:
         state = decode_cursor(cursor, binding)
         try:
@@ -203,18 +278,22 @@ def list_findings(
             raise ApiProblem(422, ProblemCode.INVALID_CURSOR) from None
         page_conditions.append(tuple_(*order) > tuple_(*[literal(v) for v in values]))
 
-    base = (
-        select(f, o, effective.label("eff"), active.label("has_exc"), *labels)
-        .select_from(f)
-        .outerjoin(o, joined)
-    )
+    base = select(
+        f,
+        o,
+        view.effective.label("eff"),
+        view.is_new.label("is_new"),
+        r.name.label("repository_name"),
+        r.current_scan_id.label("current_scan_id"),
+        *labels,
+    ).select_from(view.source)
     rows = session.execute(base.where(*page_conditions).order_by(*order).limit(limit + 1)).all()
-    counted = select(func.count()).select_from(f).outerjoin(o, joined)
-    total = session.scalar(counted.where(*conditions)) or 0
-    total_new = session.scalar(counted.where(*conditions, is_new)) or 0
+    counted = select(func.count()).select_from(view.source)
+    total = session.scalar(counted.where(*view.conditions)) or 0
+    total_new = session.scalar(counted.where(*view.conditions, view.is_new)) or 0
 
     page = rows[:limit]
-    items = [_list_item(session, row, scope, scope_row) for row in page]
+    items = [_list_item(session, row, scope_row) for row in page]
     next_cursor = None
     if len(rows) > limit:
         last = page[-1]
@@ -225,31 +304,20 @@ def list_findings(
     return FindingPage(items=items, next_cursor=next_cursor, total=total, total_new=total_new)
 
 
-def _is_new(f: Any, o: Any, scope_row: ScanRow | None) -> ColumnElement[bool]:
-    """Nuovo: in una scansione di PR è lo stato rispetto alla baseline; altrimenti la prima
-    rilevazione è la scansione in esame (ADR-0025, ADR-0018)."""
-    if scope_row is not None and scope_row.kind == "pr":
-        return o.baseline_state == "new"
-    if scope_row is None:
-        return literal(False)
-    return and_(o.id.is_not(None), f.first_seen == scope_row.started_at)
-
-
 def _item_is_new(
-    finding: Finding, occurrence: FindingOccurrence | None, scope_row: ScanRow | None
+    occurrence: FindingOccurrence | None, scope_row: ScanRow | None, is_new: bool | None
 ) -> bool | None:
-    if occurrence is None or scope_row is None:
+    if occurrence is None:
         return None
-    if scope_row.kind == "pr":
-        return None if occurrence.baseline_state is None else occurrence.baseline_state == "new"
-    return finding.first_seen == scope_row.started_at
+    if scope_row is not None and scope_row.kind == "pr" and occurrence.baseline_state is None:
+        return None
+    return bool(is_new)
 
 
-def _list_item(
-    session: Session, row: Any, scope: uuid.UUID | None, scope_row: ScanRow | None
-) -> FindingListItem:
+def _list_item(session: Session, row: Any, scope_row: ScanRow | None) -> FindingListItem:
     finding: Finding = row[0]
     occurrence: FindingOccurrence | None = row[1]
+    scope = scope_row.id if scope_row is not None else row.current_scan_id
     data = finding.data
     location = data.get("location", {}) if isinstance(data.get("location"), dict) else {}
     origin: ExceptionOrigin | None = None
@@ -257,6 +325,8 @@ def _list_item(
         origin = _exception_origin(session, finding.id, occurrence.scan_id if occurrence else scope)
     return FindingListItem(
         id=finding.id,
+        repository_id=finding.repository_id,
+        repository_name=row.repository_name[:500],
         fingerprint=finding.fingerprint,
         level=(occurrence.level if occurrence else data.get("level")),
         level_source=(occurrence.level_source if occurrence else data.get("level_source")),
@@ -268,7 +338,7 @@ def _list_item(
         start_line=(occurrence.start_line if occurrence else location.get("start_line")),
         status=row.eff,
         exception_origin=origin,
-        new=_item_is_new(finding, occurrence, scope_row),
+        new=_item_is_new(occurrence, scope_row, row.is_new),
         first_seen=finding.first_seen,
         last_seen=finding.last_seen,
         owner=finding.owner,
@@ -328,7 +398,7 @@ def get_finding(session: Session, finding_id: uuid.UUID, *, today: date) -> Find
     exception_scan = scope
     if occurrence is None and row.status != "risolto":
         if _is_partial(session.get(ScanRow, scope) if scope is not None else None):
-            last = session.scalar(_last_main_scan(row, repository))
+            last = session.scalar(_last_main_scan(row, repository.default_branch))
             if last is not None:  # non visto da una parziale: vale l'ultima volta che è stato visto
                 exception_scan = last
                 occurrence = session.scalar(
@@ -522,4 +592,11 @@ def patch_finding(
     session.flush()
 
 
-__all__ = ["FindingPatch", "get_finding", "list_findings", "patch_finding"]
+__all__ = [
+    "Filters",
+    "FindingPatch",
+    "build_listing",
+    "get_finding",
+    "list_findings",
+    "patch_finding",
+]

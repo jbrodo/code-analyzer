@@ -15,7 +15,7 @@ from uuid import UUID
 from fastapi import APIRouter, Body, File, Path, Query, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
-from ca_api import findings, reads
+from ca_api import findings, overview, reads
 from ca_api.access import session_for
 from ca_api.auth.authorize import (
     Admin,
@@ -32,6 +32,7 @@ from ca_api.models import (
     FindingPage,
     FindingPatch,
     Me,
+    Overview,
     RepositoryPage,
     RepositoryPatch,
     RepositorySummary,
@@ -312,25 +313,103 @@ def list_findings(
             min_length=2, max_length=200, description="Sottostringa, senza espressioni regolari."
         ),
     ] = None,
+    rule: Annotated[
+        list[str] | None, Query(max_length=200, description="Regola, confronto esatto.")
+    ] = None,
+    path: Annotated[
+        list[str] | None, Query(max_length=4096, description="Percorso, confronto esatto.")
+    ] = None,
     sort: SortKey = SortKey.IMPACT,
     limit: Annotated[int, Query(ge=1, le=LIMIT_MAX)] = 50,
     cursor: Annotated[str | None, Query(max_length=512)] = None,
 ) -> FindingPage:
+    filters = findings.Filters(level, category, status, tool, new, q, rule, path)
     with session_for(request, identity) as session:
         return findings.list_findings(
             session,
-            reads.get_repository(session, id),
+            [reads.get_repository(session, id)],
+            filters,
             scan=scan,
-            level=level,
-            category=category,
-            status=status,
-            tool=tool,
-            new=new,
-            q=q,
             sort=sort,
             limit=limit,
             cursor=cursor,
             today=request.app.state.clock.now().date(),
+        )
+
+
+@router.get(
+    "/findings",
+    operation_id="listAllFindings",
+    response_model=FindingPage,
+    summary="Finding di tutti i repository del tenant",
+    description=(
+        "La lista di `listFindings` sullo stato corrente di ogni repository, ristretta da "
+        "`repository` se dato. `new` vale rispetto alla scansione corrente di ciascun repository. "
+        "Serve ai numeri della panoramica che sommano più repository (ADR-0029)."
+    ),
+    openapi_extra=roles(READ),
+)
+def list_all_findings(
+    request: Request,
+    identity: Reader,
+    repository: Annotated[list[UUID] | None, Query(max_length=200)] = None,
+    level: Annotated[list[Level] | None, Query()] = None,
+    category: Annotated[list[Category] | None, Query()] = None,
+    status: Annotated[list[Status] | None, Query()] = None,
+    tool: Annotated[list[str] | None, Query(max_length=50)] = None,
+    new: Annotated[bool | None, Query()] = None,
+    q: Annotated[
+        str | None,
+        Query(
+            min_length=2, max_length=200, description="Sottostringa, senza espressioni regolari."
+        ),
+    ] = None,
+    rule: Annotated[
+        list[str] | None, Query(max_length=200, description="Regola, confronto esatto.")
+    ] = None,
+    path: Annotated[
+        list[str] | None, Query(max_length=4096, description="Percorso, confronto esatto.")
+    ] = None,
+    sort: SortKey = SortKey.IMPACT,
+    limit: Annotated[int, Query(ge=1, le=LIMIT_MAX)] = 50,
+    cursor: Annotated[str | None, Query(max_length=512)] = None,
+) -> FindingPage:
+    filters = findings.Filters(level, category, status, tool, new, q, rule, path)
+    with session_for(request, identity) as session:
+        chosen = (
+            [reads.get_repository(session, r) for r in dict.fromkeys(repository)]
+            if repository
+            else None
+        )
+        return findings.list_findings(
+            session,
+            chosen,
+            filters,
+            scan=None,
+            sort=sort,
+            limit=limit,
+            cursor=cursor,
+            today=request.app.state.clock.now().date(),
+        )
+
+
+@router.get(
+    "/overview",
+    operation_id="getOverview",
+    response_model=Overview,
+    summary="Conteggi dei finding aperti per repository e per categoria",
+    description=(
+        "Finding `aperto` e `in_corso` come stato effettivo. Ogni conteggio è il `total` della "
+        "lista con i filtri corrispondenti (ADR-0029, emendamento del 2026-12-20)."
+    ),
+    openapi_extra=roles(READ),
+)
+def get_overview(request: Request, identity: Reader) -> Overview:
+    with session_for(request, identity) as session:
+        return overview.overview(
+            session,
+            today=request.app.state.clock.now().date(),
+            max_repositories=request.app.state.settings.overview_max_repositories,
         )
 
 
