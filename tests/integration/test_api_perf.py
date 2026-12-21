@@ -127,6 +127,15 @@ def test_the_finding_list_at_the_volume_of_saleor(env: Env) -> None:
     median, _ = timed(env, f"/v1/findings/{detail_id}")
     table.append(("dettaglio di un finding", median))
 
+    # panoramica e lista di tutti i repository (ADR-0029, emendamento del 2026-12-20)
+    median, overview = timed(env, "/v1/overview")
+    table.append(("panoramica", median))
+    assert overview["totals"]["total"] == VOLUME
+    median, _ = timed(env, "/v1/findings", limit=50)
+    table.append(("lista di tutti i repository, 50", median))
+    median, _ = timed(env, "/v1/findings", level="critico", category="sast", limit=50)
+    table.append(("tutti i repository, critico e SAST", median))
+
     # una parziale che non ha visto metà dei finding: la lista li conserva tutti (ADR-0018)
     half = make_report(
         build_findings(VOLUME // 2), started=T0 + timedelta(minutes=10), status="partial"
@@ -137,6 +146,9 @@ def test_the_finding_list_at_the_volume_of_saleor(env: Env) -> None:
         table.append((f"dopo una parziale: {name}", median))
         if not params.keys() - {"limit"}:
             assert page["total"] == VOLUME
+    median, overview = timed(env, "/v1/overview")
+    table.append(("dopo una parziale: panoramica", median))
+    assert overview["totals"]["total"] == VOLUME
 
     for name, seconds in table:
         print(f"{name:<48} {seconds * 1000:8.0f} ms")
