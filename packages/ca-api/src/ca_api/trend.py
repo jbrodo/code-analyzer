@@ -54,11 +54,11 @@ from ca_api.models import (
 NO_LEVEL = "senza_livello"
 LEVELS = [*LEVEL_RANK, NO_LEVEL]
 STATE_ACTIONS = ("set-status", "resolved", "reopened")
-AGES: tuple[tuple[AgeName, timedelta | None], ...] = (
-    ("meno_di_una_settimana", timedelta(days=7)),
-    ("da_una_a_quattro_settimane", timedelta(days=28)),
-    ("da_uno_a_tre_mesi", timedelta(days=91)),
-    ("oltre_tre_mesi", None),
+AGES: tuple[tuple[AgeName, timedelta | None], ...] = (  # giorni interi: "fino a 7" è meno di 8
+    ("fino_a_7_giorni", timedelta(days=8)),
+    ("da_8_a_30_giorni", timedelta(days=31)),
+    ("da_31_a_90_giorni", timedelta(days=91)),
+    ("oltre_90_giorni", None),
 )
 CHUNK = 5000
 FindingId = str  # come testo: il driver lo converte più in fretta di un UUID

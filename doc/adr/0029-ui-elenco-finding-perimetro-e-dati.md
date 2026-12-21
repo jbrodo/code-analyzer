@@ -202,7 +202,7 @@ Decisioni prese nella PR:
 - **Punti:** lunedì alle 00:00 UTC per le settimane chiuse, poi adesso. L'ultimo punto è quindi la panoramica corrente dei repository confrontati.
 - **Un solo orologio.** Gli istanti confrontati sono del database: per questo `revoked_at` ora viene dal database, come `created_at` e gli eventi. Prima veniva dall'orologio dell'applicazione.
 - **"Stabile"** se la variazione non supera `CA_API_TREND_STABLE_PERCENT` (predefinito 5) per cento degli aperti all'inizio; da zero, solo se resta zero.
-- **Da quanto sono aperti:** fasce di 7, 28 e 91 giorni dal `first_seen`, sugli aperti dell'ultimo punto.
+- **Da quanto sono aperti:** fino a 7 giorni, da 8 a 30, da 31 a 90, oltre 90, in giorni interi dal `first_seen`, come nel prototipo; sugli aperti dell'ultimo punto.
 - **Calcolo alla lettura**, senza tabelle derivate. Sul volume di saleor (47.718 finding, una completa e una parziale): 550 ms per 4 settimane, 608 ms per 12.
 
 ### Ordine di realizzazione

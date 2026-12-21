@@ -328,10 +328,10 @@ export interface components {
         readonly AgeBucket: {
             /**
              * Age
-             * @description Da quando è stato visto la prima volta: 7, 28, 91 giorni.
+             * @description Giorni interi da quando il finding è stato visto la prima volta.
              * @enum {string}
              */
-            readonly age: "meno_di_una_settimana" | "da_una_a_quattro_settimane" | "da_uno_a_tre_mesi" | "oltre_tre_mesi";
+            readonly age: "fino_a_7_giorni" | "da_8_a_30_giorni" | "da_31_a_90_giorni" | "oltre_90_giorni";
             readonly counts: components["schemas"]["OpenCounts"];
         };
         /**

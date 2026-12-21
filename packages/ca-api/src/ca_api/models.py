@@ -446,15 +446,15 @@ class RepositoryChange(_Strict):
     end: OpenCounts
 
 
-AgeName = Literal[
-    "meno_di_una_settimana", "da_una_a_quattro_settimane", "da_uno_a_tre_mesi", "oltre_tre_mesi"
-]
+AgeName = Literal["fino_a_7_giorni", "da_8_a_30_giorni", "da_31_a_90_giorni", "oltre_90_giorni"]
 ChangeLevel = Literal["totale", "critico", "alto", "medio", "basso", "senza_livello"]
 TrendWeeks = Literal[4, 12]
 
 
 class AgeBucket(_Strict):
-    age: AgeName = Field(description="Da quando è stato visto la prima volta: 7, 28, 91 giorni.")
+    age: AgeName = Field(
+        description="Giorni interi da quando il finding è stato visto la prima volta."
+    )
     counts: OpenCounts
 
 
