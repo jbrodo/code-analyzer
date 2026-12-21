@@ -95,6 +95,14 @@ class ExceptionFact:
         )
 
 
+@dataclass(frozen=True)
+class Candidates:
+    level: dict[FindingId, str]
+    seen_in: dict[FindingId, uuid.UUID]
+    tally: Counter[str]
+    special: set[FindingId]  # con eventi o eccezioni: gli altri sono `aperto` per costruzione
+
+
 @dataclass
 class History:
     """Quanto serve per ricostruire: le scansioni del branch principale e, per i finding che vi
@@ -105,6 +113,7 @@ class History:
     first_seen: dict[FindingId, float | None]  # secondi dall'epoca, come gli istanti degli eventi
     events: dict[FindingId, list[tuple[float, str]]] = field(default_factory=dict)
     exceptions: dict[FindingId, list[ExceptionFact]] = field(default_factory=dict)
+    names: dict[uuid.UUID, str] = field(default_factory=dict)  # repository -> nome
     _candidates: dict[tuple[uuid.UUID, ...], Candidates] = field(default_factory=dict)
 
     def candidates(self, scans: Sequence[ScanFact]) -> Candidates:
@@ -122,14 +131,6 @@ class History:
             found = Candidates(level, seen_in, Counter(level.values()), special)
             self._candidates[key] = found
         return found
-
-
-@dataclass(frozen=True)
-class Candidates:
-    level: dict[FindingId, str]
-    seen_in: dict[FindingId, uuid.UUID]
-    tally: Counter[str]
-    special: set[FindingId]  # con eventi o eccezioni: gli altri sono `aperto` per costruzione
 
 
 def current_chain(scans: Iterable[ScanFact]) -> dict[uuid.UUID, list[ScanFact]]:
@@ -331,7 +332,6 @@ def _age(state: State, history: History, now: datetime) -> list[AgeBucket]:
 
 def build_trend(
     history: History,
-    names: dict[uuid.UUID, str],
     *,
     now: datetime,
     weeks: TrendWeeks,
@@ -339,6 +339,7 @@ def build_trend(
     max_repositories: int,
 ) -> Trend:
     times = points(now, weeks)
+    names = history.names
     chains = current_chain(history.scans)
     compared: list[uuid.UUID] = []
     excluded: list[RepositoryName] = []
@@ -408,9 +409,7 @@ def _chunks(items: Sequence[Any]) -> Iterable[Sequence[Any]]:
         yield items[i : i + CHUNK]
 
 
-def load_history(
-    session: Session, times: Sequence[datetime]
-) -> tuple[History, dict[uuid.UUID, str]]:
+def load_history(session: Session, times: Sequence[datetime]) -> History:
     """Quanto serve per ricostruire lo stato agli istanti `times`, in ordine crescente."""
     now = times[-1]
     r, s = Repository, ScanRow
@@ -451,7 +450,7 @@ def load_history(
     for chain in chains.values():
         for t in times:
             needed.update(scan.id for scan in window(chain, t))
-    history = History(scans=scans, occurrences=defaultdict(dict), first_seen={})
+    history = History(scans=scans, occurrences=defaultdict(dict), first_seen={}, names=names)
     o, f, e, x = FindingOccurrence, Finding, FindingEvent, ExceptionRow
     scan_ids = sorted(needed)
     for part in _chunks(scan_ids):
@@ -488,7 +487,7 @@ def load_history(
             ExceptionFact(row.origin, row.scan_id, row.created_at, row.revoked_at, row.expires)
         )
     history.events, history.exceptions = dict(events), dict(exceptions)
-    return history, names
+    return history
 
 
 def trend(
@@ -499,10 +498,8 @@ def trend(
     stable_percent: int,
     max_repositories: int,
 ) -> Trend:
-    history, names = load_history(session, points(now, weeks))
     return build_trend(
-        history,
-        names,
+        load_history(session, points(now, weeks)),
         now=now,
         weeks=weeks,
         stable_percent=stable_percent,
