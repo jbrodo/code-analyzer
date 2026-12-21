@@ -354,11 +354,17 @@ def _record(
                 )
                 row.status = "aperto"
         if previous is not None and report.status.value == "complete":
-            previous_ids = session.scalars(
-                select(FindingOccurrence.finding_id).where(FindingOccurrence.scan_id == previous.id)
+            # Ogni finding aperto del branch principale, non solo quelli della scansione precedente:
+            # se era parziale, non contiene ciò che il plugin fallito non ha visto.
+            open_ids = session.scalars(
+                select(Finding.id).where(
+                    Finding.repository_id == repository.id,
+                    Finding.first_seen.is_not(None),
+                    Finding.status != "risolto",
+                )
             )
             by_id = {r.id: r for r in rows.values()}
-            gone = [fid for fid in previous_ids if fid not in by_id]
+            gone = [fid for fid in open_ids if fid not in by_id]
             for part in [gone[i : i + CHUNK] for i in range(0, len(gone), CHUNK)]:
                 for row in session.scalars(select(Finding).where(Finding.id.in_(part))):
                     if row.fingerprint not in present and row.status != "risolto":

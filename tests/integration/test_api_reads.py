@@ -343,6 +343,82 @@ def test_resolved_findings_appear_only_when_the_filter_asks_for_them(env: Env) -
     assert sorted(titles(both)) == ["t-a", "t-gone"]
 
 
+def partial(env: Env, findings, minutes: int, **kv: Any) -> str:
+    body = make_report(findings, started=T0 + timedelta(minutes=minutes), status="partial", **kv)
+    response = env.post(body)
+    assert response.status_code == 201, response.text
+    return str(response.json()["id"])
+
+
+def test_a_partial_scan_keeps_the_findings_it_did_not_see(env: Env) -> None:
+    ingest(env, [finding("a"), finding("b", level=Level.CRITICAL, path="app/b.py")], 0)
+    scan = partial(env, [finding("a"), finding("c")], 10)
+    page = listing(env)
+    assert titles(page)[0] == "t-b" and sorted(titles(page)) == ["t-a", "t-b", "t-c"]
+    assert (page["total"], page["total_new"]) == (3, 1)
+    b = next(i for i in page["items"] if i["title"] == "t-b")
+    # l'ultima volta che è stato visto: livello e posizione restano, e non è nuovo
+    assert (b["level"], b["path"], b["status"], b["new"]) == (
+        "critico",
+        "app/b.py",
+        "aperto",
+        False,
+    )
+    assert titles(listing(env, level="critico")) == ["t-b"]
+    assert titles(listing(env, q="app/b.py")) == ["t-b"]
+    # la vista di una scansione data mostra solo ciò che quella scansione contiene
+    assert sorted(titles(listing(env, scan=scan))) == ["t-a", "t-c"]
+    # e una completa chiude ciò che non trova più
+    ingest(env, [finding("a")], 20)
+    assert titles(listing(env)) == ["t-a"]
+    assert sorted(titles(listing(env, status="risolto"))) == ["t-b", "t-c"]
+
+
+def test_two_partial_scans_in_a_row_still_keep_them_and_page_without_repeats(env: Env) -> None:
+    names = [f"f{i}" for i in range(6)]
+    ingest(env, [finding(n) for n in names], 0)
+    partial(env, [finding(n) for n in names[:4]], 10)
+    partial(env, [finding(n) for n in names[:2]], 20)
+    seen, cursor = [], None
+    while True:
+        page = listing(env, limit=2, **({"cursor": cursor} if cursor else {}))
+        assert page["total"] == 6
+        seen += titles(page)
+        cursor = page["next_cursor"]
+        if cursor is None:
+            break
+    assert sorted(seen) == sorted(f"t-{n}" for n in names)
+
+
+def test_a_finding_of_another_branch_or_pr_is_not_carried_by_a_partial_scan(env: Env) -> None:
+    ingest(env, [finding("a")], 0)
+    other = make_report([finding("a", level=Level.CRITICAL), finding("z")], started=T0)
+    sent = env.post(other, headers=env.token(ref="refs/heads/other"))
+    assert sent.status_code == 201
+    partial(env, [finding("k")], 10)
+    page = listing(env)
+    assert sorted(titles(page)) == ["t-a", "t-k"]
+    # stesso istante di inizio su un altro branch: conta l'occorrenza del branch principale
+    assert all(i["level"] != "critico" for i in page["items"])
+
+
+def test_an_exception_of_the_repository_survives_a_partial_scan(env: Env) -> None:
+    a = finding("a")
+    exception = {
+        "fingerprint": a.fingerprint,
+        "reason": "fixture",
+        "expires": "2099-01-01",
+        "approved_by": "team",
+    }
+    body = make_report([a, finding("b")], started=T0, exceptions=[exception])
+    assert env.post(body).status_code == 201
+    partial(env, [finding("b")], 10)
+    [item] = listing(env, status="accettato")["items"]
+    assert (item["title"], item["exception_origin"]) == ("t-a", "repository")
+    detail = get(env, f"/v1/findings/{item['id']}", *READER).json()
+    assert detail["finding"]["status"] == "accettato" and detail["occurrence"] is not None
+
+
 def test_pagination_walks_every_finding_once_in_a_stable_total_order(env: Env) -> None:
     ingest(
         env,

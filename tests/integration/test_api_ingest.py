@@ -459,6 +459,26 @@ def test_a_partial_scan_adds_and_updates_but_never_resolves(env: Env) -> None:
     assert row(env, "a").last_seen == T0 + timedelta(minutes=10)
 
 
+def test_a_complete_scan_resolves_what_a_partial_one_had_not_seen(env: Env) -> None:
+    post_full(env, [finding("a"), finding("b")], 0)
+    post_full(env, [finding("a")], 10, status="partial")
+    post_full(env, [finding("a")], 20)
+    assert row(env, "a").status == "aperto"
+    assert row(env, "b").status == "risolto" and row(env, "b").last_seen == T0
+
+
+def test_a_complete_scan_never_resolves_a_finding_seen_only_in_a_pull_request(env: Env) -> None:
+    post_full(env, [finding("a")], 0)
+    pr = make_report(
+        [finding("only-pr")],
+        started=T0 + timedelta(minutes=5),
+        scan={"kind": "pr", "pull_request": 7, "base_commit": "b" * 40},
+    )
+    assert env.post(pr, headers=env.token(ref="refs/pull/7/merge")).status_code == 201
+    post_full(env, [finding("a")], 10)
+    assert row(env, "only-pr").status == "aperto" and row(env, "only-pr").first_seen is None
+
+
 def test_a_resolved_finding_that_comes_back_is_reopened_with_an_event_and_keeps_first_seen(
     env: Env,
 ) -> None:

@@ -72,7 +72,29 @@ def _scope_scan(
     return row.id
 
 
-def _active_exception(finding: Any, scope: uuid.UUID | None, today: date) -> ColumnElement[bool]:
+def _is_partial(scope_row: ScanRow | None) -> bool:
+    return scope_row is not None and scope_row.status == "partial"
+
+
+def _last_main_scan(finding: Any, repository: Repository) -> Any:
+    """La scansione del branch principale che ha visto il finding per ultima: `last_seen` è il suo
+    inizio (ADR-0018). Nulla se la conservazione l'ha cancellata."""
+    branch = repository.default_branch
+    return (
+        select(ScanRow.id)
+        .join(FindingOccurrence, FindingOccurrence.scan_id == ScanRow.id)
+        .where(
+            FindingOccurrence.finding_id == finding.id,
+            ScanRow.kind == "full",
+            ScanRow.ref.in_([branch, f"refs/heads/{branch}"]),
+            ScanRow.started_at == finding.last_seen,
+        )
+        .order_by(ScanRow.id.desc())
+        .limit(1)
+    )
+
+
+def _active_exception(finding: Any, scope: Any, today: date) -> ColumnElement[bool]:
     return exists().where(
         ExceptionRow.finding_id == finding.id,
         ExceptionRow.revoked_at.is_(None),
@@ -101,12 +123,25 @@ def list_findings(
     scope_row = session.get(ScanRow, scope) if scope is not None else None
     f, o = Finding, aliased(FindingOccurrence)
     wanted_status = {s.value for s in status or []}
-    active = _active_exception(f, scope, today)
+    # Una scansione corrente parziale non ha visto i finding dei plugin falliti: restano aperti, con
+    # l'ultima occorrenza del branch principale (ADR-0018, emendamento del 2026-12-20).
+    carries = False
+    seen_in: Any = scope
+    if scan is None and scope_row is not None and _is_partial(scope_row):
+        carries = True
+        seen_in = case(
+            (f.last_seen == scope_row.started_at, scope),
+            else_=_last_main_scan(f, repository).correlate(f).scalar_subquery(),
+        )
+    joined = and_(o.finding_id == f.id, o.scan_id == seen_in)
+    active = _active_exception(f, o.scan_id, today)
     effective = case((and_(f.status.in_(EFFECTIVE_OPEN), active), "accettato"), else_=f.status)
     level_expr = func.coalesce(o.level, f.data["level"].astext)
 
     conditions: list[ColumnElement[bool]] = [f.repository_id == repository.id]
     in_scope = o.id.is_not(None)
+    if carries:  # anche senza occorrenza, se la conservazione l'ha cancellata
+        in_scope = and_(f.first_seen.is_not(None), f.status != "risolto")
     if "risolto" in wanted_status:
         in_scope = or_(in_scope, f.status == "risolto")  # i risolti solo se il filtro li chiede
     conditions.append(in_scope)
@@ -171,14 +206,10 @@ def list_findings(
     base = (
         select(f, o, effective.label("eff"), active.label("has_exc"), *labels)
         .select_from(f)
-        .outerjoin(o, and_(o.finding_id == f.id, o.scan_id == scope))
+        .outerjoin(o, joined)
     )
     rows = session.execute(base.where(*page_conditions).order_by(*order).limit(limit + 1)).all()
-    counted = (
-        select(func.count())
-        .select_from(f)
-        .outerjoin(o, and_(o.finding_id == f.id, o.scan_id == scope))
-    )
+    counted = select(func.count()).select_from(f).outerjoin(o, joined)
     total = session.scalar(counted.where(*conditions)) or 0
     total_new = session.scalar(counted.where(*conditions, is_new)) or 0
 
@@ -223,7 +254,7 @@ def _list_item(
     location = data.get("location", {}) if isinstance(data.get("location"), dict) else {}
     origin: ExceptionOrigin | None = None
     if row.eff == "accettato":
-        origin = _exception_origin(session, finding.id, scope)
+        origin = _exception_origin(session, finding.id, occurrence.scan_id if occurrence else scope)
     return FindingListItem(
         id=finding.id,
         fingerprint=finding.fingerprint,
@@ -294,14 +325,23 @@ def get_finding(session: Session, finding_id: uuid.UUID, *, today: date) -> Find
                 FindingOccurrence.finding_id == row.id, FindingOccurrence.scan_id == scope
             )
         )
+    exception_scan = scope
+    if occurrence is None and row.status != "risolto":
+        if _is_partial(session.get(ScanRow, scope) if scope is not None else None):
+            last = session.scalar(_last_main_scan(row, repository))
+            if last is not None:  # non visto da una parziale: vale l'ultima volta che è stato visto
+                exception_scan = last
+                occurrence = session.scalar(
+                    select(FindingOccurrence).where(
+                        FindingOccurrence.finding_id == row.id, FindingOccurrence.scan_id == last
+                    )
+                )
     if occurrence is None:
-        from ca_api.db.models import Scan
-
         occurrence = session.scalar(
             select(FindingOccurrence)
-            .join(Scan, Scan.id == FindingOccurrence.scan_id)
+            .join(ScanRow, ScanRow.id == FindingOccurrence.scan_id)
             .where(FindingOccurrence.finding_id == row.id)
-            .order_by(Scan.started_at.desc())
+            .order_by(ScanRow.started_at.desc())
             .limit(1)
         )
     exceptions = list(
@@ -312,7 +352,9 @@ def get_finding(session: Session, finding_id: uuid.UUID, *, today: date) -> Find
         )
     )
     active = any(
-        e.revoked_at is None and e.expires >= today and (e.origin == "server" or e.scan_id == scope)
+        e.revoked_at is None
+        and e.expires >= today
+        and (e.origin == "server" or e.scan_id == exception_scan)
         for e in exceptions
     )
     effective = "accettato" if row.status in EFFECTIVE_OPEN and active else row.status
