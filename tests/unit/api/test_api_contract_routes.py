@@ -33,6 +33,8 @@ ROUTES = [
     ("GET", f"/v1/scans/{ID}/sarif"),
     ("GET", f"/v1/repositories/{ID}/findings"),
     ("GET", f"/v1/findings/{ID}"),
+    ("GET", "/v1/findings"),
+    ("GET", "/v1/overview"),
     ("PATCH", f"/v1/findings/{ID}"),
     ("GET", f"/v1/repositories/{ID}/sbom"),
     ("GET", f"/v1/repositories/{ID}/graph"),

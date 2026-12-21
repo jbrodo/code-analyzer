@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -13,10 +13,11 @@ import type { Client, Schemas } from "@/api/client";
 import { violations } from "@/a11y";
 import { FindingPanel } from "@/features/finding/FindingPanel";
 import { FindingsPage } from "@/features/findings/FindingsPage";
-import { RepositoriesPage } from "@/features/repositories/RepositoriesPage";
+import { OverviewPage } from "@/features/overview/OverviewPage";
+import { Welcome } from "@/features/welcome/Welcome";
 import { ScanPage } from "@/features/scans/ScanPage";
 import { ScansPage } from "@/features/scans/ScansPage";
-import { REPO, detail, item, page, repository, scan, scanDetail, uuid } from "@/fixtures";
+import { REPO, counts, detail, item, overview, page, repository, scan, scanDetail, uuid } from "@/fixtures";
 import { Shell } from "@/layout/Shell";
 import { renderInSession } from "@/test-utils";
 
@@ -71,9 +72,14 @@ const states: [string, () => void, () => Promise<unknown>][] = [
   ["scansioni: vuoto", () => renderInSession(<Routes><Route path="/r/:repository/scans" element={<ScansPage />} /></Routes>, client({ listScans: () => Promise.resolve({ items: [], next_cursor: null }) }), `/r/${REPO}/scans`), () => screen.findByText("code-analyzer upload")],
   ["scansione: parziale con plugin e avvisi", () => renderInSession(<Routes><Route path="/r/:repository/scans/:scan" element={<ScanPage />} /></Routes>, client({ getScan: () => Promise.resolve(scanDetail({}, { status: "partial" })) }), `/r/${REPO}/scans/${uuid(1)}`), () => screen.findByText("Scansione parziale.")],
   ["scansione: PR con baseline", () => renderInSession(<Routes><Route path="/r/:repository/scans/:scan" element={<ScanPage />} /></Routes>, client({ getScan: () => Promise.resolve(scanDetail({ baseline: { status: "valid", source: "ci-artifact", new: 2, existing: 3, not_evaluated: 0, resolved: [] } }, { kind: "pr", pull_request: 4 })) }), `/r/${REPO}/scans/${uuid(1)}`), () => screen.findByRole("heading", { name: "Rispetto al branch base" })],
-  ["repository: elenco", () => renderInSession(<RepositoriesPage />, client({ listRepositories: () => Promise.resolve({ items: [repository(), repository({ id: uuid(9), name: "acme/altro", current_scan: null })], next_cursor: null }) })), () => screen.findByRole("link", { name: "acme/altro" })],
-  ["repository: vuoto", () => renderInSession(<RepositoriesPage />, client({ listRepositories: () => Promise.resolve({ items: [], next_cursor: null }) })), () => screen.findByText("Nessun repository.")],
-  ["repository: errore", () => renderInSession(<RepositoriesPage />, client({ listRepositories: () => Promise.reject(new ApiError(500, "internal-error", null)) })), () => screen.findByRole("alert")],
+  ["panoramica: con finding", () => renderInSession(<OverviewPage />, client({ overview: () => Promise.resolve(overview()), listAllFindings: () => Promise.resolve(page([item(1, { level: "critico", new: true, repository_name: "acme/pay" })])) })), () => screen.findByRole("link", { name: "Problema 1" })],
+  ["panoramica: caricamento", () => renderInSession(<OverviewPage />, client({ overview: () => forever() })), () => screen.findByRole("heading", { name: "Panoramica" })],
+  ["panoramica: nessun repository", () => renderInSession(<OverviewPage />, client({ overview: () => Promise.resolve(overview({ totals: counts(), repositories: [] })) })), () => screen.findByText("Nessun repository.")],
+  ["panoramica: nessun finding, una parziale", () => renderInSession(<OverviewPage />, client({ overview: () => Promise.resolve(overview({ totals: counts(), repositories: [{ repository: repository({ current_scan: scan(1, { status: "partial" }) }), counts: counts() }] })) })), () => screen.findByText(/Zero finding da una scansione parziale/)],
+  ["panoramica: errore", () => renderInSession(<OverviewPage />, client({ overview: () => Promise.reject(new ApiError(500, "internal-error", null)) })), () => screen.findByRole("alert")],
+  ["tutti i repository: lista", () => renderInSession(<Routes><Route path="/finding" element={<FindingsPage />} /></Routes>, client({ listAllFindings: () => Promise.resolve(page([item(1, { repository_name: "acme/pay" })])), listRepositories: () => Promise.resolve({ items: [repository()], next_cursor: null }) }), `/finding?repository=${REPO}&rule=r-1`), () => screen.findByText("acme/pay")],
+  ["ingresso", () => render(<Welcome onSignIn={() => undefined} ended={false} />), () => screen.findByRole("button", { name: "Accedi" })],
+  ["ingresso: sessione chiusa", () => render(<Welcome onSignIn={() => undefined} ended />), () => screen.findByText("Sessione chiusa.")],
 ];
 
 describe("axe su ogni vista e stato di U-01", () => {

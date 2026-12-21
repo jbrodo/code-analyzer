@@ -143,6 +143,9 @@ export function createClient(options: ClientOptions) {
         query,
         signal,
       }),
+    listAllFindings: (query: Query<"listAllFindings"> = {}, signal?: AbortSignal) =>
+      json<Ok<"listAllFindings">>("GET", "/v1/findings", { query, signal }),
+    overview: (signal?: AbortSignal) => json<Ok<"getOverview">>("GET", "/v1/overview", { signal }),
     getFinding: (finding: string, signal?: AbortSignal) =>
       json<Ok<"getFinding">>("GET", `/v1/findings/${id(finding)}`, { signal }),
     patchFinding: (finding: string, body: PatchBody) =>

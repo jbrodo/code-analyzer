@@ -2,6 +2,26 @@
 // Il lint fallisce se non coincide con il contratto del server (ADR-0017).
 
 export interface paths {
+    readonly "/v1/findings": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Finding di tutti i repository del tenant
+         * @description La lista di `listFindings` sullo stato corrente di ogni repository, ristretta da `repository` se dato. `new` vale rispetto alla scansione corrente di ciascun repository. Serve ai numeri della panoramica che sommano più repository (ADR-0029).
+         */
+        readonly get: operations["listAllFindings"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/v1/findings/{id}": {
         readonly parameters: {
             readonly query?: never;
@@ -55,6 +75,26 @@ export interface paths {
          * @description L'unico endpoint che risponde 200 a un utente autenticato senza ruoli.
          */
         readonly get: operations["getMe"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/v1/overview": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Conteggi dei finding aperti per repository e per categoria
+         * @description Finding `aperto` e `in_corso` come stato effettivo. Ogni conteggio è il `total` della lista con i filtri corrispondenti (ADR-0029, emendamento del 2026-12-20).
+         */
+        readonly get: operations["getOverview"];
         readonly put?: never;
         readonly post?: never;
         readonly delete?: never;
@@ -319,12 +359,29 @@ export interface components {
          * @enum {string}
          */
         readonly Category: "quality" | "architecture" | "test" | "sast" | "dependency" | "license" | "secret" | "iac" | "health";
+        /** CategoryCounts */
+        readonly CategoryCounts: {
+            readonly category: components["schemas"]["Category"];
+            readonly counts: components["schemas"]["Counts"];
+        };
         /**
          * Confidence
          * @description §4.3. `osservato` (dati di esecuzione) non è prodotto in Fase 2.
          * @enum {string}
          */
         readonly Confidence: "dichiarato" | "dedotto" | "osservato";
+        /**
+         * Counts
+         * @description Finding aperti e in corso, come stato effettivo: ognuno è il `total` della lista con i
+         *     filtri corrispondenti (ADR-0029, emendamento del 2026-12-20).
+         */
+        readonly Counts: {
+            readonly by_level: components["schemas"]["LevelCounts"];
+            /** Total */
+            readonly total: number;
+            /** Total New */
+            readonly total_new: number;
+        };
         /**
          * CreateException
          * @description `approved_by` non è nel corpo: è l'identità autenticata (ADR-0019).
@@ -597,6 +654,8 @@ export interface components {
          *       "level_source": "tool_severity",
          *       "new": true,
          *       "path": "app/run.py",
+         *       "repository_id": "0192f3a2-7c1e-7b55-9d0a-3f6c8e2b4a11",
+         *       "repository_name": "acme/shop",
          *       "rule_id": "B602",
          *       "score_a": 49,
          *       "score_b": 49,
@@ -639,6 +698,13 @@ export interface components {
             readonly owner?: string | null;
             /** Path */
             readonly path?: string | null;
+            /**
+             * Repository Id
+             * Format: uuid
+             */
+            readonly repository_id: string;
+            /** Repository Name */
+            readonly repository_name: string;
             /** Rule Id */
             readonly rule_id: string;
             /** Score A */
@@ -778,6 +844,22 @@ export interface components {
          * @enum {string}
          */
         readonly Level: "critico" | "alto" | "medio" | "basso";
+        /** LevelCounts */
+        readonly LevelCounts: {
+            /** Alto */
+            readonly alto: number;
+            /** Basso */
+            readonly basso: number;
+            /** Critico */
+            readonly critico: number;
+            /** Medio */
+            readonly medio: number;
+            /**
+             * Senza Livello
+             * @description Finding senza livello: la somma torna.
+             */
+            readonly senza_livello: number;
+        };
         /**
          * LevelSource
          * @description IPOTESI D-0009-A: origine del livello provvisorio. Togliere con il campo `level_source`.
@@ -884,6 +966,43 @@ export interface components {
          * @enum {string}
          */
         readonly Outcome: "ok" | "failed";
+        /**
+         * Overview
+         * @example {
+         *       "categories": [],
+         *       "repositories": [],
+         *       "repositories_truncated": false,
+         *       "totals": {
+         *         "by_level": {
+         *           "alto": 2,
+         *           "basso": 0,
+         *           "critico": 1,
+         *           "medio": 0,
+         *           "senza_livello": 0
+         *         },
+         *         "total": 3,
+         *         "total_new": 1
+         *       }
+         *     }
+         */
+        readonly Overview: {
+            /**
+             * Categories
+             * @description Sempre tutte le categorie.
+             */
+            readonly categories: readonly components["schemas"]["CategoryCounts"][];
+            /**
+             * Repositories
+             * @description Dal più urgente: più critici, poi alti, medi, bassi, poi nome; senza scansione in fondo. È l'ordine del livello provvisorio, non un punteggio validato.
+             */
+            readonly repositories: readonly components["schemas"]["RepositoryCounts"][];
+            /**
+             * Repositories Truncated
+             * @description Vero se i repository superano il limite di configurazione; i totali no.
+             */
+            readonly repositories_truncated: boolean;
+            readonly totals: components["schemas"]["Counts"];
+        };
         /**
          * Package
          * @description Una cartella con almeno un modulo (ADR-0020). Derivato dall'host.
@@ -1002,6 +1121,12 @@ export interface components {
          * @enum {string}
          */
         readonly ReportStatus: "complete" | "partial";
+        /** RepositoryCounts */
+        readonly RepositoryCounts: {
+            /** @description Nullo se il repository non ha una scansione corrente: non è zero. */
+            readonly counts: components["schemas"]["Counts"] | null;
+            readonly repository: components["schemas"]["RepositorySummary"];
+        };
         /** RepositoryPage */
         readonly RepositoryPage: {
             /** Items */
@@ -1350,6 +1475,87 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    readonly listAllFindings: {
+        readonly parameters: {
+            readonly query?: {
+                readonly category?: readonly components["schemas"]["Category"][] | null;
+                readonly cursor?: string | null;
+                readonly level?: readonly components["schemas"]["Level"][] | null;
+                readonly limit?: number;
+                readonly new?: boolean | null;
+                /** @description Percorso, confronto esatto. */
+                readonly path?: readonly string[] | null;
+                /** @description Sottostringa, senza espressioni regolari. */
+                readonly q?: string | null;
+                readonly repository?: readonly string[] | null;
+                /** @description Regola, confronto esatto. */
+                readonly rule?: readonly string[] | null;
+                readonly sort?: components["schemas"]["SortKey"];
+                readonly status?: readonly components["schemas"]["Status"][] | null;
+                readonly tool?: readonly string[] | null;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["FindingPage"];
+                };
+            };
+            /** @description Token mancante o non valido. */
+            readonly 401: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Azione non permessa dal ruolo o dall'identità. */
+            readonly 403: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Risorsa inesistente, o di un altro tenant (l'esistenza non si rivela). */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Richiesta non valida. */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Errore interno, senza traccia né messaggio interno. */
+            readonly 500: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     readonly getFinding: {
         readonly parameters: {
             readonly query?: never;
@@ -1535,6 +1741,71 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Token mancante o non valido. */
+            readonly 401: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Azione non permessa dal ruolo o dall'identità. */
+            readonly 403: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Risorsa inesistente, o di un altro tenant (l'esistenza non si rivela). */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Richiesta non valida. */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Errore interno, senza traccia né messaggio interno. */
+            readonly 500: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readonly getOverview: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Overview"];
                 };
             };
             /** @description Token mancante o non valido. */
@@ -1800,8 +2071,12 @@ export interface operations {
                 readonly level?: readonly components["schemas"]["Level"][] | null;
                 readonly limit?: number;
                 readonly new?: boolean | null;
+                /** @description Percorso, confronto esatto. */
+                readonly path?: readonly string[] | null;
                 /** @description Sottostringa, senza espressioni regolari. */
                 readonly q?: string | null;
+                /** @description Regola, confronto esatto. */
+                readonly rule?: readonly string[] | null;
                 readonly scan?: string | null;
                 readonly sort?: components["schemas"]["SortKey"];
                 readonly status?: readonly components["schemas"]["Status"][] | null;

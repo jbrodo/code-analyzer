@@ -2,6 +2,7 @@ import { BrowserRouter } from "react-router";
 
 import { SessionProvider, useSession } from "@/auth/session";
 import { AnnounceProvider } from "@/layout/announce";
+import { Welcome } from "@/features/welcome/Welcome";
 import { Shell } from "@/layout/Shell";
 
 /** La SPA: accesso, poi le viste. Fuori da una sessione aperta si vede solo lo stato dell'accesso. */
@@ -24,6 +25,9 @@ function Gate() {
       </BrowserRouter>
     );
   }
+  if (session.status === "signed-out") {
+    return <Welcome onSignIn={session.signIn} ended={session.ended} />;
+  }
   return (
     <>
       <header className="topbar">
@@ -39,7 +43,6 @@ function Gate() {
             <button type="button" className="button" onClick={session.retry}>Riprova</button>
           </section>
         )}
-        {session.status === "signed-out" && <p>Sessione terminata.</p>}
       </main>
     </>
   );

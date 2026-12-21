@@ -46,6 +46,43 @@ PROFILES = {
     "amministratore": ["admins"],
     "tutti i ruoli": ["readers", "triagers", "approvers", "admins"],
 }
+# Che cosa può fare ciascun profilo (ADR-0019): la pagina di scelta lo dice accanto al nome.
+ABOUT = {
+    "lettore": "Consulta repository, finding e scansioni.",
+    "triage": "Prende in carico i finding, li assegna e li riapre.",
+    "approvatore": (
+        "Fa il triage, segna i falsi positivi e approva eccezioni con motivazione e scadenza."
+    ),
+    "amministratore": "Registra importanza ed esposizione dei repository. Non approva eccezioni.",
+    "tutti i ruoli": "Ogni azione insieme, per provare i flussi completi.",
+}
+# Stessa veste dell'ingresso della SPA (doc/ux/fase-2.md §7), colori di doc/ux/tokens.json.
+STYLE = """
+:root{color-scheme:light dark;--bg:#fff;--line:#d3d7de;--text:#1a1f29;--muted:#535c6b;
+--accent:#1257c9;--hover:#e6eefb;--warn-bg:#fbf0c4;--warn:#6b4e00}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--line:#333a45;--text:#e8ebf0;
+--muted:#a4adbb;--accent:#7fb0ff;--hover:#1d2c47;--warn-bg:#3f3408;--warn:#f5dc85}}
+body{margin:0;background:var(--bg);color:var(--text);
+font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{box-sizing:border-box;max-width:960px;margin:0 auto;padding:clamp(28px,5vw,72px) 20px;
+display:flex;flex-direction:column;gap:36px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-size:19px;font-weight:700}
+.env{background:var(--warn-bg);color:var(--warn);border-radius:4px;padding:1px 6px;font-weight:600}
+h1{margin:0 0 8px;font-size:32px;line-height:1.15;letter-spacing:-.015em}
+p{margin:0}.muted{color:var(--muted);font-size:16px}
+ul{list-style:none;margin:0;padding:0;border-bottom:1px solid var(--line)}
+li{border-top:1px solid var(--line)}
+button{box-sizing:border-box;width:calc(100% + 24px);margin:0 -12px;display:grid;
+grid-template-columns:170px minmax(0,1fr) 210px;gap:4px 24px;align-items:center;min-height:76px;
+padding:12px;border:0;border-radius:6px;background:none;color:var(--text);font:inherit;
+text-align:left;cursor:pointer}
+button:hover{background:var(--hover)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.name{font-size:19px;font-weight:700}.go{font-weight:600;color:var(--accent)}
+a{color:var(--accent)}
+@media (max-width:767px){button{grid-template-columns:minmax(0,1fr)}}
+"""
 CODES: dict[str, dict[str, str | float]] = {}
 CODE_LIFETIME = 60
 LOCAL_ORIGINS = ("http://localhost:", "http://127.0.0.1:")
@@ -126,18 +163,27 @@ class Handler(BaseHTTPRequestHandler):
         profile = one("profile")
         if profile not in PROFILES:
             options = "".join(
-                f'<p><button name="profile" value="{html.escape(name)}">'
-                f"{html.escape(name)}</button></p>"
+                f'<li><button name="profile" value="{html.escape(name)}">'
+                f'<span class="name">{html.escape(name.capitalize())}</span>'
+                f'<span class="muted">{html.escape(ABOUT[name])}</span>'
+                f'<span class="go">Entra come {html.escape(name)}</span></button></li>'
                 for name in PROFILES
             )
             hidden = "".join(
                 f'<input type="hidden" name="{html.escape(k)}" value="{html.escape(v[0])}">'
                 for k, v in query.items()
             )
+            home = "/".join(redirect.split("/")[:3]) + "/"  # l'origine della SPA, già su loopback
             page = (
-                "<!doctype html><meta charset=utf-8><title>Accesso di sviluppo</title>"
-                "<h1>Accesso di sviluppo</h1><p>IdP finto: nessuna password. Scegli un ruolo.</p>"
-                f'<form method="get">{hidden}{options}</form>'
+                "<!doctype html><html lang=it><meta charset=utf-8>"
+                '<meta name=viewport content="width=device-width,initial-scale=1">'
+                f"<title>Scelta del profilo · Code Analyzer</title><style>{STYLE}</style>"
+                '<main><div class="top"><span class="brand">Code Analyzer</span>'
+                '<span class="env">Ambiente di sviluppo</span></div>'
+                "<div><h1>Scegli un profilo di prova</h1><p class=muted>Non serve una password. "
+                "In produzione qui c'è il login della tua organizzazione.</p></div>"
+                f'<form method="get">{hidden}<ul>{options}</ul></form>'
+                f'<p><a href="{html.escape(home)}">Torna all\'ingresso</a></p></main>'
             )
             self._send(200, page.encode(), kind="text/html; charset=utf-8")
             return

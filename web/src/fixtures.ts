@@ -68,3 +68,30 @@ export function scanDetail(over: Partial<Schemas["ScanDetail"]> = {}, summary: P
     ...over,
   };
 }
+
+export function counts(critico = 0, alto = 0, medio = 0, basso = 0, senza = 0, totalNew = 0): Schemas["Counts"] {
+  return {
+    total: critico + alto + medio + basso + senza,
+    total_new: totalNew,
+    by_level: { critico, alto, medio, basso, senza_livello: senza },
+  };
+}
+
+/** Due repository analizzati e uno mai analizzato; la somma dei repository è il totale. */
+export function overview(over: Partial<Schemas["Overview"]> = {}): Schemas["Overview"] {
+  const categories: Schemas["Category"][] = ["quality", "architecture", "test", "sast", "dependency", "license", "secret", "iac", "health"];
+  return {
+    totals: counts(3, 2, 1, 2, 1, 4),
+    repositories: [
+      { repository: repository({ id: uuid(21), name: "acme/pay", current_scan: scan(21) }), counts: counts(2, 0, 0, 1) },
+      { repository: repository({ id: uuid(22), name: "acme/shop", current_scan: scan(22, { status: "partial" }) }), counts: counts(1, 2, 1, 1, 1, 4) },
+      { repository: repository({ id: uuid(23), name: "acme/docs", current_scan: null }), counts: null },
+    ],
+    repositories_truncated: false,
+    categories: categories.map((category) => ({
+      category,
+      counts: category === "secret" ? counts(1) : category === "sast" ? counts(2, 2, 1, 2, 1, 4) : counts(),
+    })),
+    ...over,
+  };
+}

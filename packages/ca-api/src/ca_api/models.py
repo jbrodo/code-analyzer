@@ -193,6 +193,8 @@ class FindingListItem(_Strict):
     model_config = _examples(
         {
             "id": _UUID,
+            "repository_id": _UUID_2,
+            "repository_name": "acme/shop",
             "fingerprint": _FP,
             "level": "alto",
             "level_source": "tool_severity",
@@ -214,6 +216,8 @@ class FindingListItem(_Strict):
     )
 
     id: UUID
+    repository_id: UUID
+    repository_name: Annotated[str, Field(max_length=500)]
     fingerprint: str = Field(pattern=r"^sha256:[0-9a-f]{64}$")
     level: Level | None = None
     level_source: LevelSource | None = None
@@ -255,6 +259,62 @@ class FindingPage(_Strict):
     next_cursor: str | None = None
     total: StrictInt = Field(ge=0, description="Finding con i filtri attivi.")
     total_new: StrictInt = Field(ge=0, description="Di questi, i nuovi rispetto alla baseline.")
+
+
+class LevelCounts(_Strict):
+    critico: StrictInt = Field(ge=0)
+    alto: StrictInt = Field(ge=0)
+    medio: StrictInt = Field(ge=0)
+    basso: StrictInt = Field(ge=0)
+    senza_livello: StrictInt = Field(ge=0, description="Finding senza livello: la somma torna.")
+
+
+class Counts(_Strict):
+    """Finding aperti e in corso, come stato effettivo: ognuno è il `total` della lista con i
+    filtri corrispondenti (ADR-0029, emendamento del 2026-12-20)."""
+
+    total: StrictInt = Field(ge=0)
+    total_new: StrictInt = Field(ge=0)
+    by_level: LevelCounts
+
+
+class RepositoryCounts(_Strict):
+    repository: RepositorySummary
+    counts: Counts | None = Field(
+        description="Nullo se il repository non ha una scansione corrente: non è zero."
+    )
+
+
+class CategoryCounts(_Strict):
+    category: Category
+    counts: Counts
+
+
+class Overview(_Strict):
+    model_config = _examples(
+        {
+            "totals": {
+                "total": 3,
+                "total_new": 1,
+                "by_level": {"critico": 1, "alto": 2, "medio": 0, "basso": 0, "senza_livello": 0},
+            },
+            "repositories": [],
+            "repositories_truncated": False,
+            "categories": [],
+        }
+    )
+
+    totals: Counts
+    repositories: list[RepositoryCounts] = Field(
+        description=(
+            "Dal più urgente: più critici, poi alti, medi, bassi, poi nome; senza scansione in "
+            "fondo. È l'ordine del livello provvisorio, non un punteggio validato."
+        )
+    )
+    repositories_truncated: StrictBool = Field(
+        description="Vero se i repository superano il limite di configurazione; i totali no."
+    )
+    categories: list[CategoryCounts] = Field(description="Sempre tutte le categorie.")
 
 
 class ExceptionRecord(_Strict):

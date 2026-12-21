@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Link, Route, Routes, useMatch, useNavigate } from "react-router";
+import { Link, Route, Routes, useLocation, useMatch, useNavigate } from "react-router";
 
 import type { Schemas } from "@/api/client";
 import { useClient } from "@/auth/session";
 import { FindingPanel } from "@/features/finding/FindingPanel";
 import { FindingsPage } from "@/features/findings/FindingsPage";
-import { RepositoriesPage } from "@/features/repositories/RepositoriesPage";
+import { OverviewPage } from "@/features/overview/OverviewPage";
 import { ScanPage } from "@/features/scans/ScanPage";
 import { ScansPage } from "@/features/scans/ScansPage";
 import { age } from "@/lib/format";
@@ -62,6 +62,33 @@ function ScanStatus({ repository }: { repository: string }) {
   );
 }
 
+/** Navigazione laterale (doc/ux/fase-2.md §7); sotto i 48rem diventa una riga in alto. */
+function SideNav({ repository }: { repository: string | null }) {
+  const { pathname } = useLocation();
+  const scans = repository !== null && pathname.startsWith(`/r/${repository}/scans`);
+  const items = [
+    { to: "/", label: "Panoramica", current: pathname === "/" },
+    {
+      to: repository === null ? "/finding" : `/r/${repository}`,
+      label: "Finding",
+      current: pathname.startsWith("/finding") || (repository !== null && !scans),
+    },
+    ...(repository === null ? [] : [{ to: `/r/${repository}/scans`, label: "Scansioni", current: scans }]),
+  ];
+  return (
+    <nav className="side-nav" aria-label="Sezioni">
+      <Link to="/" className="brand">Code Analyzer</Link>
+      <ul>
+        {items.map((item) => (
+          <li key={item.label}>
+            <Link to={item.to} aria-current={item.current ? "page" : undefined}>{item.label}</Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 export function Shell() {
   const client = useClient();
   const match = useMatch("/r/:repository/*");
@@ -72,8 +99,10 @@ export function Shell() {
   return (
     <>
       <a className="skip-link" href="#contenuto">Vai al contenuto</a>
+      <div className="app">
+      <SideNav repository={repository} />
+      <div className="app-main">
       <header className="topbar">
-        <Link to="/" className="brand">Code Analyzer</Link>
         <RepositorySelect current={repository} />
         {repository !== null && <ScanStatus repository={repository} />}
         {user.status === "error" && <button type="button" className="link-button" onClick={reloadUser}>Ricarica utente</button>}
@@ -86,7 +115,10 @@ export function Shell() {
       </header>
       <MeContext.Provider value={me}>
       <Routes>
-        <Route path="/" element={<RepositoriesPage />} />
+        <Route path="/" element={<OverviewPage />} />
+        <Route path="/finding" element={<FindingsPage />}>
+          <Route path="f/:finding" element={<FindingPanel />} />
+        </Route>
         <Route path="/r/:repository" element={<FindingsPage />}>
           <Route path="f/:finding" element={<FindingPanel />} />
         </Route>
@@ -97,12 +129,14 @@ export function Shell() {
           element={
             <main id="contenuto">
               <h1>Pagina non trovata</h1>
-              <p><Link to="/">Torna ai repository</Link></p>
+              <p><Link to="/">Torna alla panoramica</Link></p>
             </main>
           }
         />
       </Routes>
       </MeContext.Provider>
+      </div>
+      </div>
     </>
   );
 }

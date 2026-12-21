@@ -2,6 +2,8 @@
 
 import base64
 import json
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from typing import Any
 
 import jwt
@@ -20,7 +22,8 @@ from idp import (
     user_issuer,
 )
 
-from ca_api.auth.jwks import KeysUnavailable
+from ca_api.auth import jwks
+from ca_api.auth.jwks import HttpsJwksFetcher, KeysUnavailable
 from ca_api.auth.verify import AuthError
 from ca_api.models import Role
 
@@ -241,6 +244,46 @@ def test_a_non_numeric_exp_is_refused(idp: Idp, bad: Any) -> None:
 # --- chiavi ---------------------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize(
+    "target",
+    [
+        "http://idp.example/.well-known/jwks.json",
+        "https://idp.example:8443/.well-known/jwks.json",
+        "https://idp.example:0/.well-known/jwks.json",
+    ],
+)
+def test_jwks_fetcher_refuses_redirects_to_different_origins(
+    monkeypatch: pytest.MonkeyPatch, target: str
+) -> None:
+    class Response:
+        status = 200
+
+        def __enter__(self) -> Response:
+            return self
+
+        def __exit__(self, *args: Any) -> None:
+            pass
+
+        def read(self, size: int) -> bytes:
+            return b"{}"
+
+    class RedirectingOpener:
+        def __init__(self, handler: Any) -> None:
+            self.handler = handler
+
+        def open(self, request: Any, *, timeout: float) -> Any:
+            self.handler.redirect_request(request, None, 302, "Found", {}, target)
+            return Response()
+
+    def build_opener(*handlers: Any) -> RedirectingOpener:
+        return RedirectingOpener(handlers[0])
+
+    monkeypatch.setattr(jwks.urllib.request, "build_opener", build_opener)
+
+    with pytest.raises(KeysUnavailable, match="network"):
+        HttpsJwksFetcher().fetch("https://idp.example/.well-known/jwks.json", max_bytes=1024)
+
+
 def test_keys_are_cached_until_the_ttl_then_fetched_again(idp: Idp) -> None:
     _, fetcher, clock, verifier = setup(idp)
     verifier.verify(idp.sign())
@@ -261,6 +304,37 @@ def test_an_unknown_kid_causes_one_refresh_and_then_a_rate_limit(idp: Idp) -> No
     for _ in range(20):
         assert code(verifier, idp.sign(idp.claims(iat=now, exp=now + 600), kid="ghost")) == "keys"
     assert len(fetcher.calls) == 2  # un solo aggiornamento, poi il limite di frequenza
+
+
+def test_failed_jwks_fetch_respects_minimum_refresh_interval(idp: Idp) -> None:
+    _, fetcher, clock, verifier = build(user_issuer())
+
+    for _ in range(3):
+        assert code(verifier, idp.sign()) == "keys"
+    assert len(fetcher.calls) == 1
+
+    clock.advance(31)
+    assert code(verifier, idp.sign()) == "keys"
+    assert len(fetcher.calls) == 2
+
+
+def test_concurrent_failed_jwks_fetches_share_refresh_limit(
+    idp: Idp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, fetcher, _, verifier = build(user_issuer())
+    barrier = Barrier(2)
+    refresh = jwks.JwksCache._refresh
+
+    def synchronized_refresh(cache: Any, issuer: str, entry: Any) -> None:
+        barrier.wait(timeout=5)
+        refresh(cache, issuer, entry)
+
+    monkeypatch.setattr(jwks.JwksCache, "_refresh", synchronized_refresh)
+    token = idp.sign()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(code, verifier, token) for _ in range(2)]
+        assert [future.result() for future in futures] == ["keys", "keys"]
+    assert len(fetcher.calls) == 1
 
 
 def test_a_key_rotation_is_picked_up_after_one_refresh(idp: Idp) -> None:

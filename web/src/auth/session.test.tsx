@@ -43,6 +43,9 @@ function Probe() {
       </button>
     );
   }
+  if (session.status === "signed-out") {
+    return <button onClick={session.signIn}>{session.ended ? "sessione chiusa" : "ingresso"}</button>;
+  }
   return <p>{session.status}</p>;
 }
 
@@ -102,4 +105,29 @@ test("un token scaduto non parte verso l'API: si rifà l'accesso tornando alla s
   await waitFor(() => { expect(deps.startLogin).toHaveBeenCalled(); });
   expect(vi.mocked(deps.startLogin).mock.calls[0]?.[2]).toBe("/r/1?status=aperto");
   expect(fetchSpy).not.toHaveBeenCalled();
+});
+
+test("su `/` senza un accesso in questa scheda si vede l'ingresso, e il login parte solo da lì", async () => {
+  const { deps } = makeDeps({ pathname: "/" });
+  render(<SessionProvider deps={deps}><Probe /></SessionProvider>);
+  const enter = await screen.findByRole("button", { name: "ingresso" });
+  expect(deps.startLogin).not.toHaveBeenCalled();
+  enter.click();
+  await waitFor(() => { expect(deps.startLogin).toHaveBeenCalled(); });
+  expect(vi.mocked(deps.startLogin).mock.calls[0]?.[2]).toBe("/");
+});
+
+test("dopo un accesso nella stessa scheda `/` torna diritto alla panoramica, senza ingresso", async () => {
+  const { deps } = makeDeps({ pathname: "/" }, { signedInBefore: () => true });
+  render(<SessionProvider deps={deps}><Probe /></SessionProvider>);
+  await waitFor(() => { expect(deps.startLogin).toHaveBeenCalled(); });
+  expect(screen.queryByRole("button", { name: "ingresso" })).toBeNull();
+});
+
+test("il ritorno dall'IdP ricorda l'accesso nella scheda", async () => {
+  const rememberSignIn = vi.fn();
+  const { deps } = makeDeps({ pathname: "/auth/callback", search: "?code=a&state=b" }, { rememberSignIn });
+  render(<SessionProvider deps={deps}><Probe /></SessionProvider>);
+  await screen.findByRole("button", { name: "accedi" });
+  expect(rememberSignIn).toHaveBeenCalledWith(true);
 });
