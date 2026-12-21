@@ -11,7 +11,7 @@ con gli stessi livelli.
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import text
+from sqlalchemy import text, update
 from test_api_ingest import (  # noqa: F401  (fixture condivise)
     Env,
     database,
@@ -21,6 +21,7 @@ from test_api_overview import APPROVER, OPEN, PAY, SHOP, finding, get, upload
 
 from ca_api import trend
 from ca_api.db.engine import tenant_session
+from ca_api.db.models import ExceptionRow, FindingEvent, Scan
 from ca_core.models.finding import Level
 
 
@@ -66,7 +67,7 @@ def act(env: Env, title: str, body: dict[str, Any]) -> dict[str, Any]:
 
 def reconstructed(env: Env, times: list[datetime]) -> list[dict[str, str]]:
     with tenant_session(env.engine, env.schema) as session:
-        history, _ = trend.load_history(session, times)
+        history = trend.load_history(session, times)
     chains = trend.current_chain(history.scans)
     out = []
     for t in times:
@@ -80,17 +81,15 @@ def reconstructed(env: Env, times: list[datetime]) -> list[dict[str, str]]:
 
 def shift(env: Env, delta: timedelta) -> None:
     """Sposta indietro la storia del tenant: arrivi, eventi ed eccezioni."""
-    with env.engine.begin() as connection:
-        for table, columns in (
-            ("scans", ("received_at",)),
-            ("finding_events", ("at",)),
-            ("exceptions", ("created_at", "revoked_at")),
-        ):
-            sets = ", ".join(f"{c} = {c} - make_interval(secs => :secs)" for c in columns)
-            connection.execute(
-                text(f'UPDATE "{env.schema}".{table} SET {sets}'),
-                {"secs": delta.total_seconds()},
+    with tenant_session(env.engine, env.schema) as session:
+        session.execute(update(Scan).values(received_at=Scan.received_at - delta))
+        session.execute(update(FindingEvent).values(at=FindingEvent.at - delta))
+        session.execute(
+            update(ExceptionRow).values(
+                created_at=ExceptionRow.created_at - delta,
+                revoked_at=ExceptionRow.revoked_at - delta,
             )
+        )
 
 
 def history_of_shop(

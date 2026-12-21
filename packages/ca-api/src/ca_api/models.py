@@ -363,6 +363,11 @@ class RepositoryOverview(_Strict):
     rules_truncated: StrictBool = Field(description="Vero se le regole superano il limite.")
 
 
+AgeName = Literal["fino_a_7_giorni", "da_8_a_30_giorni", "da_31_a_90_giorni", "oltre_90_giorni"]
+ChangeLevel = Literal["totale", "critico", "alto", "medio", "basso", "senza_livello"]
+TrendWeeks = Literal[4, 12]
+
+
 class RepositoryName(_Strict):
     id: UUID
     name: Annotated[str, Field(max_length=500)]
@@ -444,11 +449,6 @@ class RepositoryChange(_Strict):
     repository: RepositoryName
     start: OpenCounts
     end: OpenCounts
-
-
-AgeName = Literal["fino_a_7_giorni", "da_8_a_30_giorni", "da_31_a_90_giorni", "oltre_90_giorni"]
-ChangeLevel = Literal["totale", "critico", "alto", "medio", "basso", "senza_livello"]
-TrendWeeks = Literal[4, 12]
 
 
 class AgeBucket(_Strict):
