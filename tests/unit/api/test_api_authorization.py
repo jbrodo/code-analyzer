@@ -26,6 +26,7 @@ READ_ROUTES = [
     ("GET", "/v1/findings", None),
     ("GET", "/v1/overview", None),
     ("GET", f"/v1/repositories/{ID}/overview", None),
+    ("GET", "/v1/trend", None),
     ("GET", f"/v1/repositories/{ID}/sbom", None),
     ("GET", f"/v1/repositories/{ID}/graph", None),
 ]

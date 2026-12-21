@@ -300,10 +300,40 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/v1/trend": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Andamento settimanale dei finding aperti
+         * @description Lo stato a fine di ogni settimana, ricostruito da scansioni, eventi ed eccezioni, sui repository che avevano una scansione all'inizio del periodo. Movimenti e cambi di misura tra un punto e il successivo (ADR-0029, emendamento del 2026-12-20).
+         */
+        readonly get: operations["getTrend"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AgeBucket */
+        readonly AgeBucket: {
+            /**
+             * Age
+             * @description Da quando è stato visto la prima volta: 7, 28, 91 giorni.
+             * @enum {string}
+             */
+            readonly age: "meno_di_una_settimana" | "da_una_a_quattro_settimane" | "da_uno_a_tre_mesi" | "oltre_tre_mesi";
+            readonly counts: components["schemas"]["OpenCounts"];
+        };
         /**
          * Baseline
          * @description Esito del confronto con la baseline (ADR-0025, §7). I conteggi quadrano con i finding.
@@ -426,6 +456,11 @@ export interface components {
             /** Reason */
             readonly reason: string;
         };
+        /**
+         * Direction
+         * @enum {string}
+         */
+        readonly Direction: "migliora" | "peggiora" | "stabile";
         /**
          * Ecosystem
          * @enum {string}
@@ -764,6 +799,40 @@ export interface components {
             readonly total_new: number;
         };
         /**
+         * Flows
+         * @description Movimenti tra il punto precedente e questo: `open` di questo punto è `open` del precedente
+         *     più `new` più `reentered` meno `closed`.
+         */
+        readonly Flows: {
+            /**
+             * Closed
+             * @description La somma dei tre campi che seguono.
+             */
+            readonly closed: number;
+            /**
+             * Closed Accepted
+             * @description Coperti da un'eccezione valida.
+             */
+            readonly closed_accepted: number;
+            /** Closed False Positive */
+            readonly closed_false_positive: number;
+            /**
+             * Closed Resolved
+             * @description Assenti da una scansione completa.
+             */
+            readonly closed_resolved: number;
+            /**
+             * New
+             * @description Visti per la prima volta sul branch principale.
+             */
+            readonly new: number;
+            /**
+             * Reentered
+             * @description Di nuovo aperti: un `risolto` ricomparso, un'eccezione scaduta o revocata, un falso positivo riaperto. Non sono nuovi.
+             */
+            readonly reentered: number;
+        };
+        /**
          * Gate
          * @description Configurazione di gate effettiva. IPOTESI D-0009-A: `effective_mode` va tolto con essa.
          *
@@ -864,6 +933,22 @@ export interface components {
          * @enum {string}
          */
         readonly Level: "critico" | "alto" | "medio" | "basso";
+        /** LevelChange */
+        readonly LevelChange: {
+            /** Change */
+            readonly change: number;
+            /** @description Meno aperti è `migliora`. `stabile` se la variazione non supera `stable_percent` degli aperti all'inizio; da zero, solo se resta zero. */
+            readonly direction: components["schemas"]["Direction"];
+            /** End */
+            readonly end: number;
+            /**
+             * Level
+             * @enum {string}
+             */
+            readonly level: "totale" | "critico" | "alto" | "medio" | "basso" | "senza_livello";
+            /** Start */
+            readonly start: number;
+        };
         /** LevelCounts */
         readonly LevelCounts: {
             /** Alto */
@@ -934,6 +1019,24 @@ export interface components {
             readonly tenant: string;
         };
         /**
+         * MeasureChange
+         * @description Un cambio di misura: muove i numeri senza che il codice cambi (ADR-0029, regola 5).
+         */
+        readonly MeasureChange: {
+            readonly kind: components["schemas"]["MeasureChangeKind"];
+            readonly repository: components["schemas"]["RepositoryName"];
+            /**
+             * Tools
+             * @description I plugin coinvolti; vuoto per `configurazione_livelli`, o se non noti.
+             */
+            readonly tools: readonly string[];
+        };
+        /**
+         * MeasureChangeKind
+         * @enum {string}
+         */
+        readonly MeasureChangeKind: "strumento_aggiunto" | "strumento_tolto" | "strumento_fallito" | "configurazione_livelli";
+        /**
          * Metrics
          * @description Calcolate dall'host sul grafo (G-04, G-08). Solo archi interni al repository.
          */
@@ -980,6 +1083,15 @@ export interface components {
             readonly scan_id: string;
             /** Variant Scores */
             readonly variant_scores?: readonly components["schemas"]["VariantScore"][];
+        };
+        /**
+         * OpenCounts
+         * @description Finding aperti e in corso, come stato effettivo, a un istante.
+         */
+        readonly OpenCounts: {
+            readonly by_level: components["schemas"]["LevelCounts"];
+            /** Total */
+            readonly total: number;
         };
         /**
          * Outcome
@@ -1147,11 +1259,27 @@ export interface components {
          * @enum {string}
          */
         readonly ReportStatus: "complete" | "partial";
+        /** RepositoryChange */
+        readonly RepositoryChange: {
+            readonly end: components["schemas"]["OpenCounts"];
+            readonly repository: components["schemas"]["RepositoryName"];
+            readonly start: components["schemas"]["OpenCounts"];
+        };
         /** RepositoryCounts */
         readonly RepositoryCounts: {
             /** @description Nullo se il repository non ha una scansione corrente: non è zero. */
             readonly counts: components["schemas"]["Counts"] | null;
             readonly repository: components["schemas"]["RepositorySummary"];
+        };
+        /** RepositoryName */
+        readonly RepositoryName: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Name */
+            readonly name: string;
         };
         /**
          * RepositoryOverview
@@ -1497,6 +1625,81 @@ export interface components {
          * @enum {string}
          */
         readonly Status: "aperto" | "in_corso" | "accettato" | "falso_positivo" | "risolto";
+        /**
+         * Trend
+         * @example {
+         *       "age": [],
+         *       "changes": [],
+         *       "excluded": [],
+         *       "excluded_truncated": false,
+         *       "points": [],
+         *       "repositories": [],
+         *       "repositories_truncated": false,
+         *       "stable_percent": 5,
+         *       "weeks": 4
+         *     }
+         */
+        readonly Trend: {
+            /**
+             * Age
+             * @description Da quanto sono aperti i finding dell'ultimo punto; la somma è il suo totale.
+             */
+            readonly age: readonly components["schemas"]["AgeBucket"][];
+            /**
+             * Changes
+             * @description Primo punto contro ultimo: il totale, poi un elemento per livello.
+             */
+            readonly changes: readonly components["schemas"]["LevelChange"][];
+            /**
+             * Excluded
+             * @description Con una scansione corrente oggi, ma nessuna all'inizio: fuori dal confronto.
+             */
+            readonly excluded: readonly components["schemas"]["RepositoryName"][];
+            /** Excluded Truncated */
+            readonly excluded_truncated: boolean;
+            /**
+             * Points
+             * @description `weeks` + 1 punti, dal più vecchio, sui soli repository di `repositories`. Vuoto se nessun repository aveva una scansione all'inizio del periodo.
+             */
+            readonly points: readonly components["schemas"]["TrendPoint"][];
+            /**
+             * Repositories
+             * @description I repository confrontati: avevano una scansione corrente all'inizio del periodo. Dal maggior aumento di aperti, poi per nome.
+             */
+            readonly repositories: readonly components["schemas"]["RepositoryChange"][];
+            /**
+             * Repositories Truncated
+             * @description Vero se superano il limite di configurazione; i punti restano completi.
+             */
+            readonly repositories_truncated: boolean;
+            /**
+             * Stable Percent
+             * @description Dalla configurazione del server.
+             */
+            readonly stable_percent: number;
+            /**
+             * Weeks
+             * @enum {integer}
+             */
+            readonly weeks: 4 | 12;
+        };
+        /** TrendPoint */
+        readonly TrendPoint: {
+            /**
+             * At
+             * Format: date-time
+             * @description Fine della settimana, lunedì alle 00:00 UTC; l'ultimo punto è adesso.
+             */
+            readonly at: string;
+            /** @description Nullo per il primo punto. */
+            readonly flows: components["schemas"]["Flows"] | null;
+            /**
+             * Measure Changes
+             * @description Cambi di misura dopo il punto precedente, fino a questo.
+             */
+            readonly measure_changes: readonly components["schemas"]["MeasureChange"][];
+            readonly open: components["schemas"]["OpenCounts"];
+        };
         /**
          * Unresolved
          * @description Import che non hanno prodotto archi, per motivo: contati, mai inventati.
@@ -2770,6 +2973,74 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["ServiceContextFile"];
+                };
+            };
+            /** @description Token mancante o non valido. */
+            readonly 401: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Azione non permessa dal ruolo o dall'identità. */
+            readonly 403: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Risorsa inesistente, o di un altro tenant (l'esistenza non si rivela). */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Richiesta non valida. */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Errore interno, senza traccia né messaggio interno. */
+            readonly 500: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readonly getTrend: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Periodo in settimane: 4 o 12. */
+                readonly weeks?: 4 | 12;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Trend"];
                 };
             };
             /** @description Token mancante o non valido. */

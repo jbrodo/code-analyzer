@@ -10,7 +10,7 @@ import json
 import os
 import statistics
 import time
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -155,6 +155,15 @@ def test_the_finding_list_at_the_volume_of_saleor(env: Env) -> None:
     table.append(("dopo una parziale: riepilogo del repository", median))
     assert summary["counts"]["total"] == VOLUME
     assert overview["totals"]["total"] == VOLUME
+
+    # andamento: dopo le due scansioni, così ogni punto ricostruisce tutti i finding e gli ultimi
+    # leggono le occorrenze di entrambe (la parziale non risolve nulla)
+    later = datetime.now(UTC) + timedelta(days=100)
+    env.client.app.state.clock = FixedClock(later)  # type: ignore[attr-defined]
+    for weeks in (4, 12):
+        median, data = timed(env, "/v1/trend", weeks=weeks)
+        table.append((f"dopo una parziale: andamento, {weeks} settimane", median))
+        assert data["points"][-1]["open"]["total"] == VOLUME
 
     for name, seconds in table:
         print(f"{name:<48} {seconds * 1000:8.0f} ms")

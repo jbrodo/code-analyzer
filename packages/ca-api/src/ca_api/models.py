@@ -363,6 +363,145 @@ class RepositoryOverview(_Strict):
     rules_truncated: StrictBool = Field(description="Vero se le regole superano il limite.")
 
 
+class RepositoryName(_Strict):
+    id: UUID
+    name: Annotated[str, Field(max_length=500)]
+
+
+class OpenCounts(_Strict):
+    """Finding aperti e in corso, come stato effettivo, a un istante."""
+
+    total: StrictInt = Field(ge=0)
+    by_level: LevelCounts
+
+
+class Flows(_Strict):
+    """Movimenti tra il punto precedente e questo: `open` di questo punto è `open` del precedente
+    più `new` più `reentered` meno `closed`."""
+
+    new: StrictInt = Field(ge=0, description="Visti per la prima volta sul branch principale.")
+    reentered: StrictInt = Field(
+        ge=0,
+        description=(
+            "Di nuovo aperti: un `risolto` ricomparso, un'eccezione scaduta o revocata, un falso "
+            "positivo riaperto. Non sono nuovi."
+        ),
+    )
+    closed: StrictInt = Field(ge=0, description="La somma dei tre campi che seguono.")
+    closed_resolved: StrictInt = Field(ge=0, description="Assenti da una scansione completa.")
+    closed_accepted: StrictInt = Field(ge=0, description="Coperti da un'eccezione valida.")
+    closed_false_positive: StrictInt = Field(ge=0)
+
+
+class MeasureChangeKind(StrEnum):
+    TOOL_ADDED = "strumento_aggiunto"
+    TOOL_REMOVED = "strumento_tolto"
+    TOOL_FAILED = "strumento_fallito"
+    LEVEL_CONFIG = "configurazione_livelli"
+
+
+class MeasureChange(_Strict):
+    """Un cambio di misura: muove i numeri senza che il codice cambi (ADR-0029, regola 5)."""
+
+    repository: RepositoryName
+    kind: MeasureChangeKind
+    tools: list[Annotated[str, Field(max_length=200)]] = Field(
+        description="I plugin coinvolti; vuoto per `configurazione_livelli`, o se non noti."
+    )
+
+
+class TrendPoint(_Strict):
+    at: AwareDatetime = Field(
+        description="Fine della settimana, lunedì alle 00:00 UTC; l'ultimo punto è adesso."
+    )
+    open: OpenCounts
+    flows: Flows | None = Field(description="Nullo per il primo punto.")
+    measure_changes: list[MeasureChange] = Field(
+        description="Cambi di misura dopo il punto precedente, fino a questo."
+    )
+
+
+class Direction(StrEnum):
+    BETTER = "migliora"
+    WORSE = "peggiora"
+    STABLE = "stabile"
+
+
+class LevelChange(_Strict):
+    level: ChangeLevel
+    start: StrictInt = Field(ge=0)
+    end: StrictInt = Field(ge=0)
+    change: StrictInt
+    direction: Direction = Field(
+        description=(
+            "Meno aperti è `migliora`. `stabile` se la variazione non supera `stable_percent` "
+            "degli aperti all'inizio; da zero, solo se resta zero."
+        )
+    )
+
+
+class RepositoryChange(_Strict):
+    repository: RepositoryName
+    start: OpenCounts
+    end: OpenCounts
+
+
+AgeName = Literal[
+    "meno_di_una_settimana", "da_una_a_quattro_settimane", "da_uno_a_tre_mesi", "oltre_tre_mesi"
+]
+ChangeLevel = Literal["totale", "critico", "alto", "medio", "basso", "senza_livello"]
+TrendWeeks = Literal[4, 12]
+
+
+class AgeBucket(_Strict):
+    age: AgeName = Field(description="Da quando è stato visto la prima volta: 7, 28, 91 giorni.")
+    counts: OpenCounts
+
+
+class Trend(_Strict):
+    model_config = _examples(
+        {
+            "weeks": 4,
+            "stable_percent": 5,
+            "points": [],
+            "changes": [],
+            "repositories": [],
+            "repositories_truncated": False,
+            "excluded": [],
+            "excluded_truncated": False,
+            "age": [],
+        }
+    )
+
+    weeks: TrendWeeks
+    stable_percent: StrictInt = Field(ge=0, description="Dalla configurazione del server.")
+    points: list[TrendPoint] = Field(
+        description=(
+            "`weeks` + 1 punti, dal più vecchio, sui soli repository di `repositories`. Vuoto se "
+            "nessun repository aveva una scansione all'inizio del periodo."
+        )
+    )
+    changes: list[LevelChange] = Field(
+        description="Primo punto contro ultimo: il totale, poi un elemento per livello."
+    )
+    repositories: list[RepositoryChange] = Field(
+        description=(
+            "I repository confrontati: avevano una scansione corrente all'inizio del periodo. "
+            "Dal maggior aumento di aperti, poi per nome."
+        )
+    )
+    repositories_truncated: StrictBool = Field(
+        description="Vero se superano il limite di configurazione; i punti restano completi."
+    )
+    excluded: list[RepositoryName] = Field(
+        description="Con una scansione corrente oggi, ma nessuna all'inizio: fuori dal confronto."
+    )
+    excluded_truncated: StrictBool
+    age: list[AgeBucket] = Field(
+        description="Da quanto sono aperti i finding dell'ultimo punto; la somma è il suo totale."
+    )
+
+
 class ExceptionRecord(_Strict):
     id: UUID
     origin: ExceptionOrigin
