@@ -20,6 +20,8 @@ interface Props {
   total: number | null;
   totalNew: number | null;
   searchRef: React.RefObject<HTMLInputElement | null>;
+  /** Nomi dei repository, per le etichette del filtro per repository. */
+  repositoryNames?: Readonly<Record<string, string>>;
 }
 
 interface MultiProps<T extends string> {
@@ -105,7 +107,7 @@ function SearchBox({ value, onCommit, inputRef }: {
   );
 }
 
-export function FilterBar({ filters, onChange, total, totalNew, searchRef }: Props) {
+export function FilterBar({ filters, onChange, total, totalNew, searchRef, repositoryNames = {} }: Props) {
   const set = (patch: Partial<Filters>) => {
     onChange({ ...filters, ...patch });
   };
@@ -129,6 +131,27 @@ export function FilterBar({ filters, onChange, total, totalNew, searchRef }: Pro
       name: `strumento ${v}`,
       remove: () => {
         set({ tool: filters.tool.filter((x) => x !== v) });
+      },
+    })),
+    ...filters.repository.map((v) => ({
+      key: `repository-${v}`,
+      name: `repository ${repositoryNames[v] ?? v}`,
+      remove: () => {
+        set({ repository: filters.repository.filter((x) => x !== v) });
+      },
+    })),
+    ...filters.rule.map((v) => ({
+      key: `rule-${v}`,
+      name: `regola ${v}`,
+      remove: () => {
+        set({ rule: filters.rule.filter((x) => x !== v) });
+      },
+    })),
+    ...filters.path.map((v) => ({
+      key: `path-${v}`,
+      name: `percorso ${v}`,
+      remove: () => {
+        set({ path: filters.path.filter((x) => x !== v) });
       },
     })),
   ];
@@ -191,7 +214,10 @@ export function FilterBar({ filters, onChange, total, totalNew, searchRef }: Pro
             type="button"
             className="link-button"
             onClick={() => {
-              onChange({ ...filters, level: [], category: [], tool: [], onlyNew: false, q: "", status: [...DEFAULT_STATUS] });
+              onChange({
+                ...filters, level: [], category: [], tool: [], repository: [], rule: [], path: [],
+                onlyNew: false, q: "", status: [...DEFAULT_STATUS],
+              });
             }}
           >
             Azzera filtri

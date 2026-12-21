@@ -19,7 +19,16 @@ export interface Filters {
   sort: Sort;
   /** Scansione in esame (una PR); assente = la scansione corrente del repository. */
   scan: string | null;
+  /** Solo nella lista di tutti i repository: i repository a cui restringerla. */
+  repository: string[];
+  /** Regola e percorso a confronto esatto: arrivano dai numeri della panoramica. */
+  rule: string[];
+  path: string[];
 }
+
+const UUID = /^[0-9a-f-]{36}$/;
+const exact = (values: string[], max: number) =>
+  values.filter((v) => v !== "" && v.length <= max).slice(0, 20);
 
 function pick<T extends string>(values: string[], allowed: readonly T[]): T[] {
   return allowed.filter((item) => values.includes(item));
@@ -43,7 +52,10 @@ export function parseFilters(params: URLSearchParams): Filters {
     onlyNew: params.get("new") === "true",
     q: (params.get("q") ?? "").slice(0, 200),
     sort: SORTS.find((s) => s === sort) ?? "impact",
-    scan: /^[0-9a-f-]{36}$/.test(params.get("scan") ?? "") ? params.get("scan") : null,
+    scan: UUID.test(params.get("scan") ?? "") ? params.get("scan") : null,
+    repository: params.getAll("repository").filter((r) => UUID.test(r)).slice(0, 20),
+    rule: exact(params.getAll("rule"), 500),
+    path: exact(params.getAll("path"), 1000),
   };
 }
 
@@ -74,6 +86,11 @@ export function toParams(filters: Filters, keep: URLSearchParams = new URLSearch
   if (filters.q !== "") params.set("q", filters.q);
   if (filters.sort !== "impact") params.set("sort", filters.sort);
   if (filters.scan !== null) params.set("scan", filters.scan);
+  for (const name of ["repository", "rule", "path"] as const) {
+    filters[name].forEach((v) => {
+      params.append(name, v);
+    });
+  }
   return params;
 }
 
@@ -82,6 +99,9 @@ export function activeFilterCount(filters: Filters): number {
     filters.level.length +
     filters.category.length +
     filters.tool.length +
+    filters.repository.length +
+    filters.rule.length +
+    filters.path.length +
     (filters.onlyNew ? 1 : 0) +
     (filters.q === "" ? 0 : 1) +
     (filters.status !== null && sameSet(filters.status, DEFAULT_STATUS) ? 0 : 1)
@@ -98,6 +118,9 @@ export function toQuery(filters: Filters) {
     ...(filters.onlyNew ? { new: true } : {}),
     ...(filters.q.length >= 2 ? { q: filters.q } : {}),
     ...(filters.scan !== null ? { scan: filters.scan } : {}),
+    ...(filters.repository.length > 0 ? { repository: filters.repository } : {}),
+    ...(filters.rule.length > 0 ? { rule: filters.rule } : {}),
+    ...(filters.path.length > 0 ? { path: filters.path } : {}),
     sort: filters.sort,
   };
 }

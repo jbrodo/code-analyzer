@@ -52,8 +52,11 @@ function PartialBanner({ repositoryId, scan }: { repositoryId: string; scan: Sch
   );
 }
 
+/** La lista di un repository (`/r/:repository`) o di tutti (`/finding`, ADR-0029 emendamento). */
 export function FindingsPage() {
   const { repository = "", finding = null } = useParams();
+  const scope = repository === "" ? null : repository;
+  const base = scope === null ? "/finding" : `/r/${scope}`;
   const client = useClient();
   const navigate = useNavigate();
   const announce = useAnnounce();
@@ -63,14 +66,32 @@ export function FindingsPage() {
   const searchRef = useRef<HTMLInputElement>(null);
   const [now] = useState(() => new Date());
 
-  const [repo, reloadRepo] = useResource((signal) => client.getRepository(repository, signal), [repository]);
-  const [first, reloadFirst] = useResource(
-    (signal) => client.listFindings(repository, { ...query, limit: PAGE }, signal),
-    [repository, query],
+  const [repo, reloadRepo] = useResource(
+    (signal) => (scope === null ? Promise.resolve(null) : client.getRepository(scope, signal)),
+    [scope],
   );
+  // nella lista di tutti i repository servono i nomi, per le etichette del filtro per repository
+  const [names] = useResource(
+    (signal) =>
+      scope === null && filters.repository.length > 0
+        ? client.listRepositories({ limit: 100 }, signal)
+        : Promise.resolve(null),
+    [scope, filters.repository.length > 0],
+  );
+  const repositoryNames = Object.fromEntries(
+    (names.status === "ready" ? (names.data?.items ?? []) : []).map((r) => [r.id, r.name]),
+  );
+  const fetchPage = (cursor: string | null, signal?: AbortSignal) => {
+    const { repository: only, scan, ...rest } = query;
+    const paging = { limit: PAGE, ...(cursor === null ? {} : { cursor }) };
+    return scope === null
+      ? client.listAllFindings({ ...rest, ...(only ? { repository: only } : {}), ...paging }, signal)
+      : client.listFindings(scope, { ...rest, ...(scan ? { scan } : {}), ...paging }, signal);
+  };
+  const [first, reloadFirst] = useResource((signal) => fetchPage(null, signal), [scope, query]);
 
   // pagine successive, legate alla richiesta della prima: cambiando filtri si ricomincia
-  const key = JSON.stringify([repository, query]);
+  const key = JSON.stringify([scope, query]);
   const [more, setMore] = useState<{ key: string; items: Item[]; cursor: string | null; failed: boolean } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const extra = more?.key === key ? more : null;
@@ -83,8 +104,9 @@ export function FindingsPage() {
   const cursor = extra ? extra.cursor : (firstData?.next_cursor ?? null);
 
   useEffect(() => {
-    document.title = `Finding · ${repo.status === "ready" ? repo.data.name : "repository"} · Code Analyzer`;
-  }, [repo]);
+    const where = scope === null ? "tutti i repository" : repo.status === "ready" ? (repo.data?.name ?? "") : "repository";
+    document.title = `Finding · ${where} · Code Analyzer`;
+  }, [repo, scope]);
 
   const announced = useRef("");
   useEffect(() => {
@@ -110,7 +132,7 @@ export function FindingsPage() {
   const returnFocusTo = useRef<string | null>(null);
   const closePanel = (findingId: string) => {
     returnFocusTo.current = findingId;
-    void navigate(`/r/${repository}${params.size > 0 ? `?${params.toString()}` : ""}`);
+    void navigate(`${base}${params.size > 0 ? `?${params.toString()}` : ""}`);
   };
   // il fuoco torna alla riga solo quando la lista è di nuovo visibile (sotto i 768 px era nascosta)
   useEffect(() => {
@@ -127,8 +149,7 @@ export function FindingsPage() {
   const loadMore = () => {
     if (cursor === null) return;
     setLoadingMore(true);
-    client
-      .listFindings(repository, { ...query, limit: PAGE, cursor })
+    fetchPage(cursor)
       .then((page) => {
         setMore({ key, items: [...(extra?.items ?? []), ...page.items], cursor: page.next_cursor ?? null, failed: false });
         announce(`${String(page.items.length)} finding aggiunti, ${String(items.length + page.items.length)} di ${String(firstData?.total ?? 0)}`);
@@ -145,15 +166,16 @@ export function FindingsPage() {
     return <main><ErrorText error={repo.error} retry={reloadRepo} what="Repository" /></main>;
   }
 
-  const current = repo.status === "ready" ? repo.data.current_scan : undefined;
+  const repoData = repo.status === "ready" ? repo.data : null;
+  const current = repoData === null ? undefined : repoData.current_scan;
   const filtered = activeFilterCount(filters) > 0;
-  const hrefFor = (id: string) => `/r/${repository}/f/${id}${params.size > 0 ? `?${params.toString()}` : ""}`;
+  const hrefFor = (id: string) => `${base}/f/${id}${params.size > 0 ? `?${params.toString()}` : ""}`;
   const loading = first.status === "loading";
 
   let empty: React.ReactNode = null;
   if (first.status === "error") {
     empty = <ErrorText error={first.error} retry={reloadFirst} what="Elenco dei finding" />;
-  } else if (repo.status === "ready" && current === null) {
+  } else if (repoData !== null && current === null) {
     empty = (
       <div className="state-text">
         <p>Nessuna scansione ricevuta per questo repository.</p>
@@ -179,7 +201,8 @@ export function FindingsPage() {
     );
   }
 
-  const caption = `Finding di ${repo.status === "ready" ? repo.data.name : "…"}${firstData ? `, ${String(firstData.total)} con i filtri attivi` : ""}`;
+  const name = scope === null ? "tutti i repository" : (repoData?.name ?? "…");
+  const caption = `Finding di ${name}${firstData ? `, ${String(firstData.total)} con i filtri attivi` : ""}`;
   const footer =
     cursor !== null || (extra?.failed ?? false) ? (
       <div className="table-footer">
@@ -197,16 +220,17 @@ export function FindingsPage() {
     <div className="findings-page" data-panel={finding !== null ? "open" : "closed"}>
       <main className="list-column" id="contenuto">
         <h1 className="page-title">
-          {repo.status === "ready" ? repo.data.name : "Repository"}
-          <span className="muted"> · Finding</span>
+          {scope === null ? "Finding" : (repoData?.name ?? "Repository")}
+          <span className="muted">{scope === null ? " · tutti i repository" : " · Finding"}</span>
         </h1>
-        {current?.status === "partial" && <PartialBanner repositoryId={repository} scan={current} />}
+        {scope !== null && current?.status === "partial" && <PartialBanner repositoryId={scope} scan={current} />}
         <FilterBar
           filters={filters}
           onChange={change}
           total={firstData?.total ?? null}
           totalNew={firstData?.total_new ?? null}
           searchRef={searchRef}
+          repositoryNames={repositoryNames}
         />
         <FindingsTable
           caption={caption}
@@ -220,6 +244,7 @@ export function FindingsPage() {
           onFocusSearch={() => { searchRef.current?.focus(); }}
           empty={empty}
           footer={footer}
+          showRepository={scope === null}
         />
       </main>
       <Outlet context={{ close: closePanel, changed: noteChange }} />

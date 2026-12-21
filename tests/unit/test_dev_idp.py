@@ -157,6 +157,7 @@ def test_without_a_profile_the_page_asks_for_one_and_escapes_what_it_echoes(idp)
     )
     page = call(f"{base}/user/authorize?{query}").read().decode()
     assert "amministratore" in page and "<script>" not in page
+    assert "approva eccezioni" in page and "Torna all'ingresso" in page
 
 
 def test_cors_only_for_local_origins(idp) -> None:
