@@ -111,3 +111,61 @@ export function repositoryOverview(over: Partial<Schemas["RepositoryOverview"]> 
     ...over,
   };
 }
+
+function openCounts(critico: number, alto: number, medio: number, basso: number, senza = 0): Schemas["OpenCounts"] {
+  return {
+    total: critico + alto + medio + basso + senza,
+    by_level: { critico, alto, medio, basso, senza_livello: senza },
+  };
+}
+
+/** Quattro settimane su due repository: gli aperti calano, i critici salgono; un cambio di misura. */
+export function trend(over: Partial<Schemas["Trend"]> = {}): Schemas["Trend"] {
+  const open = [
+    openCounts(1, 4, 3, 2),
+    openCounts(1, 4, 3, 2),
+    openCounts(2, 3, 3, 2),
+    openCounts(2, 3, 2, 1),
+    openCounts(3, 2, 2, 1),
+  ];
+  const at = ["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21"].map((d) => `${d}T00:00:00Z`);
+  at.push("2026-12-22T10:00:00Z");
+  const flows = [null, [0, 0, 0], [2, 0, 1], [0, 1, 3], [2, 0, 2]] as const;
+  const pay = { id: uuid(21), name: "acme/pay" };
+  const shop = { id: uuid(22), name: "acme/shop" };
+  return {
+    weeks: 4,
+    stable_percent: 5,
+    points: open.map((counts, i) => {
+      const f = flows[i];
+      return {
+        at: at[i] ?? "",
+        open: counts,
+        flows: f ? { new: f[0], reentered: f[1], closed: f[2], closed_resolved: f[2], closed_accepted: 0, closed_false_positive: 0 } : null,
+        measure_changes: i === 3 ? [{ repository: shop, kind: "strumento_fallito", tools: ["semgrep"] }] : [],
+      };
+    }),
+    changes: [
+      { level: "totale", start: 10, end: 8, change: -2, direction: "migliora" },
+      { level: "critico", start: 1, end: 3, change: 2, direction: "peggiora" },
+      { level: "alto", start: 4, end: 2, change: -2, direction: "migliora" },
+      { level: "medio", start: 3, end: 2, change: -1, direction: "migliora" },
+      { level: "basso", start: 2, end: 1, change: -1, direction: "migliora" },
+      { level: "senza_livello", start: 0, end: 0, change: 0, direction: "stabile" },
+    ],
+    repositories: [
+      { repository: pay, start: openCounts(1, 1, 0, 0), end: openCounts(2, 1, 0, 0) },
+      { repository: shop, start: openCounts(0, 3, 3, 2), end: openCounts(1, 1, 2, 1) },
+    ],
+    repositories_truncated: false,
+    excluded: [{ id: uuid(23), name: "acme/docs" }],
+    excluded_truncated: false,
+    age: [
+      { age: "fino_a_7_giorni", counts: openCounts(1, 0, 0, 1) },
+      { age: "da_8_a_30_giorni", counts: openCounts(1, 1, 0, 0) },
+      { age: "da_31_a_90_giorni", counts: openCounts(1, 1, 2, 0) },
+      { age: "oltre_90_giorni", counts: openCounts(0, 0, 0, 0) },
+    ],
+    ...over,
+  };
+}

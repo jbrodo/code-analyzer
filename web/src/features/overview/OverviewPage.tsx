@@ -9,6 +9,7 @@ import type { Filters } from "@/features/findings/filters";
 import { CATEGORY_LABEL, LEVELS, LEVEL_LABEL, dateTime, location, middleTruncate } from "@/lib/format";
 import type { Level } from "@/lib/format";
 import { useResource } from "@/lib/useResource";
+import { TrendSection } from "./TrendSection";
 
 type Counts = Schemas["Counts"];
 type Overview = Schemas["Overview"];
@@ -323,6 +324,7 @@ export function OverviewPage() {
     <main id="contenuto" className="overview">
       <Summary data={data} />
       {data.totals.total > 0 && <FixFirst />}
+      <TrendSection />
       <RepositoryTable data={data} />
       <CategoryTable data={data} />
     </main>

@@ -16,7 +16,11 @@ PAIRS = (
     + [("accent-text", "accent", TEXT), ("status-warn-text", "status-warn-bg", TEXT)]
     + [(f"level-{level}-text", f"level-{level}-bg", TEXT)
        for level in ("critico", "alto", "medio", "basso")]
-    + [(fg, bg, NON_TEXT) for fg in ("focus", "border-control") for bg in BACKGROUNDS]
+    + [
+        (fg, bg, NON_TEXT)
+        for fg in ("focus", "border-control", "chart-up", "chart-down")
+        for bg in BACKGROUNDS
+    ]
 )  # fmt: skip
 
 

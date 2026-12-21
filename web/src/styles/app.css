@@ -1218,3 +1218,287 @@ table.findings th[scope="row"] {
 .overview .banner {
   margin: var(--space-2) 0 0;
 }
+
+/* --- andamento (doc/ux/fase-2.md §7, punto 3) --- */
+.trend {
+  gap: var(--space-4);
+}
+.trend-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.trend-period {
+  display: inline-flex;
+}
+.trend-period-button {
+  min-height: var(--size-control-height);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border-control);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+.trend-period-button:first-child {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+.trend-period-button:last-child {
+  border-left: 0;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+.trend-period-button[aria-pressed="true"] {
+  background: var(--color-bg-row-selected);
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+}
+.trend-sentence {
+  font-size: var(--font-size-lg);
+}
+.trend-better {
+  color: var(--color-status-ok-text);
+  font-weight: var(--font-weight-semibold);
+}
+.trend-worse {
+  color: var(--color-danger);
+  font-weight: var(--font-weight-semibold);
+}
+.trend .small {
+  font-size: var(--font-size-sm);
+}
+.trend-levels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-6);
+}
+.trend-panels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8) var(--space-8);
+}
+.trend-level,
+.trend-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.trend h3 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+.trend-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+}
+.trend-big {
+  font-size: 1.75rem;
+  line-height: 1.1;
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.trend-plot {
+  position: relative;
+  height: 6rem;
+  border-bottom: var(--border-width) solid var(--color-border-control);
+}
+.trend-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.trend-end {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  border: 2px solid var(--color-bg);
+}
+.trend-hit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.trend-hit:hover {
+  background: linear-gradient(var(--color-border-control), var(--color-border-control)) center / 1px 100% no-repeat;
+}
+.trend-tip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 4px);
+  z-index: 2;
+  white-space: nowrap;
+  background: var(--color-text);
+  color: var(--color-bg);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-sm);
+  pointer-events: none;
+}
+.trend-hit:hover .trend-tip {
+  display: block;
+}
+.trend-level .trend-plot,
+.trend-axis {
+  margin-right: 6px; /* il punto finale resta dentro la pagina */
+}
+.trend-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.trend-flows {
+  height: 9rem;
+  margin-bottom: 1.5rem; /* la riga dei cambi di misura */
+  border-bottom: 0;
+  background: linear-gradient(var(--color-border-control), var(--color-border-control)) 0 50% / 100% 1px no-repeat;
+}
+.trend-flows .trend-hit:hover {
+  background: none;
+}
+.trend-bar {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+}
+.trend-bar.up {
+  background: var(--color-chart-up);
+  border-radius: 0;
+}
+.trend-bar.again {
+  background: repeating-linear-gradient(45deg, var(--color-chart-up) 0 2px, transparent 2px 5px);
+  border-radius: 3px 3px 0 0;
+}
+.trend-bar.down {
+  background: var(--color-chart-down);
+  border-radius: 0 0 3px 3px;
+}
+.trend-flag {
+  position: absolute;
+  left: 50%;
+  bottom: -1.25rem;
+  transform: translateX(-50%);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-status-warn-text);
+  background: var(--color-status-warn-bg);
+  border-radius: var(--radius-sm);
+  padding: 0 4px;
+}
+.trend-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+.trend-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.trend-key i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.key-up {
+  background: var(--color-chart-up);
+}
+.key-again {
+  background: repeating-linear-gradient(45deg, var(--color-chart-up) 0 2px, transparent 2px 5px);
+  box-shadow: inset 0 0 0 1px var(--color-chart-up);
+}
+.key-down {
+  background: var(--color-chart-down);
+}
+.trend-measure {
+  margin-top: var(--space-4);
+  font-size: var(--font-size-sm);
+}
+.trend-measure ul {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+}
+.trend-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.trend-row {
+  display: grid;
+  grid-template-columns: minmax(6rem, max-content) minmax(4rem, 1fr) 2.5rem;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.trend-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trend-track {
+  position: relative;
+  display: block;
+  height: 12px;
+}
+.trend-track.diverging {
+  background: linear-gradient(var(--color-border-control), var(--color-border-control)) center / 1px 100% no-repeat;
+}
+.trend-hbar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.trend-hbar.plain {
+  left: 0;
+  background: var(--color-accent);
+  border-radius: 0 3px 3px 0;
+}
+.trend-track.diverging .trend-hbar.up {
+  left: calc(50% + 1px);
+  background: var(--color-chart-up);
+  border-radius: 0 3px 3px 0;
+}
+.trend-track.diverging .trend-hbar.down {
+  right: calc(50% + 1px);
+  background: var(--color-chart-down);
+  border-radius: 3px 0 0 3px;
+}
+.trend-value {
+  text-align: right;
+  font-weight: var(--font-weight-semibold);
+}
+.trend-table summary {
+  cursor: pointer;
+  min-height: var(--size-control-height);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-accent);
+}
+@media (max-width: 62rem) {
+  .trend-levels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .trend-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 48rem) {
+  .trend-period-button {
+    min-height: 2.75rem;
+  }
+}
