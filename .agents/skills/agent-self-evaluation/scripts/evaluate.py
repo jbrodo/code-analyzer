@@ -23,7 +23,6 @@ import errno
 import re
 import sys
 from dataclasses import dataclass, field
-from typing import Optional
 
 # Tunable thresholds for evaluation heuristics
 WALL_OF_TEXT_WORDS = 200
@@ -38,7 +37,7 @@ class AxisScore:
     name: str
     score: int
     evidence: list[str] = field(default_factory=list)
-    improvement: Optional[str] = None
+    improvement: str | None = None
 
 
 def count_words(text: str) -> int:
@@ -65,7 +64,10 @@ def check_accuracy(text: str) -> AxisScore:
 
     # Negative signals: unverified claims
     danger_patterns = [
-        (r"(?i)(should\s+work|probably\s+fine|should\s+be\s+ok)", "Hedged claim without verification"),
+        (
+            r"(?i)(should\s+work|probably\s+fine|should\s+be\s+ok)",
+            "Hedged claim without verification",
+        ),
         (r"(?i)(I\s+think|I\s+believe|I\s+assume|might\s+be)", "Speculation without evidence"),
         (r"(?i)(untested|not\s+tested|haven'?t\s+tested)", "Explicitly untested"),
         (r"(?i)(TODO|FIXME|HACK|WORKAROUND)", "Unresolved TODO/FIXME"),
@@ -87,7 +89,9 @@ def check_accuracy(text: str) -> AxisScore:
 
     result = AxisScore(name="Accuracy", score=score, evidence=evidence)
     if score < 5:
-        result.improvement = "Cite specific tool outputs (test results, exit codes, grep findings) to back claims"
+        result.improvement = (
+            "Cite specific tool outputs (test results, exit codes, grep findings) to back claims"
+        )
     return result
 
 
@@ -99,7 +103,10 @@ def check_completeness(text: str) -> AxisScore:
     # Positive signals
     completeness_signals = [
         (r"(?i)(edge\s*cases?|corner\s*cases?)", "Edge cases addressed"),
-        (r"(?i)(error\s*handling|exception\s*handling|try/except|try\s*{)", "Error handling present"),
+        (
+            r"(?i)(error\s*handling|exception\s*handling|try/except|try\s*{)",
+            "Error handling present",
+        ),
         (r"(?i)(all\s+\w+\s+(methods|endpoints|routes))", "Full coverage claimed"),
         (r"(?i)(verification|verified\s+that|confirmed\s+that)", "Verification step present"),
     ]
@@ -129,7 +136,9 @@ def check_completeness(text: str) -> AxisScore:
 
     result = AxisScore(name="Completeness", score=score, evidence=evidence)
     if score < 5:
-        result.improvement = "List what was covered AND what was intentionally excluded, with reasoning"
+        result.improvement = (
+            "List what was covered AND what was intentionally excluded, with reasoning"
+        )
     return result
 
 
@@ -152,7 +161,9 @@ def _check_jargon(text: str) -> tuple[int, list[str]]:
 def _check_summary(text: str) -> tuple[int, list[str]]:
     """Return clarity deduction when long output lacks an early summary."""
     summary_terms = ["summary", "tldr", "overview", "in short"]
-    has_early_summary = any(term in ' '.join(text.split()[:SUMMARY_CHECK_FIRST_N]).lower() for term in summary_terms)
+    has_early_summary = any(
+        term in " ".join(text.split()[:SUMMARY_CHECK_FIRST_N]).lower() for term in summary_terms
+    )
     if not has_early_summary and count_words(text) > SUMMARY_CHECK_WORDS:
         return 1, ["- No summary/TLDR in first 100 words (text is 300+ words)"]
     return 0, []
@@ -218,7 +229,10 @@ def check_actionability(text: str) -> AxisScore:
 
     # Negative signals
     vague_signals = [
-        (r"(?i)(you\s+(should|could|might\s+want\s+to))\s+\w+", "Vague suggestion without specifics"),
+        (
+            r"(?i)(you\s+(should|could|might\s+want\s+to))\s+\w+",
+            "Vague suggestion without specifics",
+        ),
         (r"(?i)(consider|maybe|perhaps)\s+\w+ing", "Non-committal suggestion"),
         (r"(?i)(figure\s+out|look\s+into|investigate)\s", "Defers work to user"),
     ]
@@ -239,11 +253,14 @@ def check_actionability(text: str) -> AxisScore:
 
     result = AxisScore(name="Actionability", score=score, evidence=evidence)
     if score < 5:
-        result.improvement = "End with a single clear action: 'Merge this PR', 'Run ./deploy.sh', or 'Review the 3 changed files'"
+        result.improvement = (
+            "End with a single clear action: 'Merge this PR', "
+            "'Run ./deploy.sh', or 'Review the 3 changed files'"
+        )
     return result
 
 
-def check_conciseness(text: str, task: Optional[str] = None) -> AxisScore:
+def check_conciseness(text: str, task: str | None = None) -> AxisScore:
     """Check for redundancy, filler, information density."""
     evidence = []
     score = 5
@@ -262,12 +279,18 @@ def check_conciseness(text: str, task: Optional[str] = None) -> AxisScore:
 
     # Redundancy signals
     redundancy_checks = [
-        (r"(?i)(as\s+(I|we)\s+(mentioned|said|noted|discussed)\s+(earlier|above|before))",
-         "Refers back to earlier statement (possible repetition)"),
-        (r"(?i)(to\s+summarize|in\s+summary|in\s+conclusion|to\s+conclude)",
-         "Has explicit summary (good if needed, flag if redundant)"),
-        (r"(?i)(let\s+me\s+(explain|break\s+this\s+down|walk\s+you\s+through))",
-         "Meta-commentary adds words without information"),
+        (
+            r"(?i)(as\s+(I|we)\s+(mentioned|said|noted|discussed)\s+(earlier|above|before))",
+            "Refers back to earlier statement (possible repetition)",
+        ),
+        (
+            r"(?i)(to\s+summarize|in\s+summary|in\s+conclusion|to\s+conclude)",
+            "Has explicit summary (good if needed, flag if redundant)",
+        ),
+        (
+            r"(?i)(let\s+me\s+(explain|break\s+this\s+down|walk\s+you\s+through))",
+            "Meta-commentary adds words without information",
+        ),
     ]
     redundant_count = 0
     for pattern, label in redundancy_checks:
@@ -286,11 +309,13 @@ def check_conciseness(text: str, task: Optional[str] = None) -> AxisScore:
 
     result = AxisScore(name="Conciseness", score=score, evidence=evidence)
     if score < 5:
-        result.improvement = "Cut meta-commentary, remove repeated points, trim examples to one representative case"
+        result.improvement = (
+            "Cut meta-commentary, remove repeated points, trim examples to one representative case"
+        )
     return result
 
 
-def evaluate(task: Optional[str], output: str) -> list[AxisScore]:
+def evaluate(task: str | None, output: str) -> list[AxisScore]:
     """Run all 5 axis checks and return scored results."""
     return [
         check_accuracy(output),
@@ -332,7 +357,9 @@ def format_report(scores: list[AxisScore]) -> str:
         lines.append("  None")
 
     lines.append("")
-    lines.append("Self-check: Would the user agree with this assessment? [Yes/No + brief justification]")
+    lines.append(
+        "Self-check: Would the user agree with this assessment? [Yes/No + brief justification]"
+    )
     lines.append("")
 
     # Top improvements (axes scoring < 4, ranked by impact)
@@ -349,7 +376,8 @@ def format_report(scores: list[AxisScore]) -> str:
     # Verdict
     min_score = min(s.score for s in scores)
     if min_score <= 2:
-        verdict = f"Redo with specific fixes. Weakest axis: {min(scores, key=lambda s: s.score).name} ({min_score}/5)."
+        weakest = min(scores, key=lambda s: s.score)
+        verdict = f"Redo with specific fixes. Weakest axis: {weakest.name} ({min_score}/5)."
     elif any(s.score <= 3 for s in scores):
         weak = [s.name for s in scores if s.score <= 3]
         verdict = f"Fix {'/'.join(weak)} issues, then deliver."
@@ -362,15 +390,17 @@ def format_report(scores: list[AxisScore]) -> str:
     return "\n".join(lines)
 
 
-def _read_file_or_text(path: Optional[str], *, required: bool = False) -> Optional[str]:
+def _read_file_or_text(path: str | None, *, required: bool = False) -> str | None:
     """Read a file path or return inline text when allowed."""
     if path is None:
         return None
     try:
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             return f.read()
     except OSError as error:
-        windows_inline_task = error.errno == errno.EINVAL and sys.platform == "win32" and not required
+        windows_inline_task = (
+            error.errno == errno.EINVAL and sys.platform == "win32" and not required
+        )
         if error.errno not in (errno.ENOENT, errno.ENAMETOOLONG) and not windows_inline_task:
             raise
         if required:
@@ -379,7 +409,7 @@ def _read_file_or_text(path: Optional[str], *, required: bool = False) -> Option
         return path
 
 
-def _read_input(args: argparse.Namespace) -> tuple[Optional[str], str]:
+def _read_input(args: argparse.Namespace) -> tuple[str | None, str]:
     """Read task and output for interactive, file, or pipe mode."""
     if args.interactive:
         task = input("Task description: ").strip()
@@ -395,12 +425,12 @@ def _read_input(args: argparse.Namespace) -> tuple[Optional[str], str]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Evaluate agent output against the 5-axis rubric"
-    )
+    parser = argparse.ArgumentParser(description="Evaluate agent output against the 5-axis rubric")
     parser.add_argument("--task", help="Task description (file path or inline text)")
     parser.add_argument("--output", help="Agent output to evaluate (file path)")
-    parser.add_argument("--interactive", action="store_true", help="Prompt for task and read output from stdin")
+    parser.add_argument(
+        "--interactive", action="store_true", help="Prompt for task and read output from stdin"
+    )
     args = parser.parse_args()
 
     task, output = _read_input(args)
@@ -409,6 +439,9 @@ def main() -> None:
         sys.exit(1)
 
     scores = evaluate(task, output)
+    # The report uses block characters; piped stdout defaults to cp1252 on Windows.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors=sys.stdout.errors)
     print(format_report(scores))
 
 
