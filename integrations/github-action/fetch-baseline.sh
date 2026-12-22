@@ -23,12 +23,13 @@ path="${GITHUB_WORKFLOW_REF%%@*}"
 file="${path##*/}"
 [[ "$file" =~ ^[A-Za-z0-9_.-]+\.ya?ml$ ]] || no "flusso non riconosciuto"
 
-runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$file/runs" \
+# `-X GET`: con i campi `-f`, `gh api` farebbe una POST, e gli elenchi rispondono 404.
+runs=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/$file/runs" \
   -f event=push -f branch="$DEFAULT_BRANCH" -f head_sha="$BASE_SHA" -f status=success \
   --jq '.workflow_runs[0].id // empty') || no "ricerca dell'esecuzione non riuscita"
 [[ "$runs" =~ ^[0-9]+$ ]] || no "nessuna esecuzione riuscita sul commit base"
 
-artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$runs/artifacts" -f name="$NAME" \
+artifact=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/runs/$runs/artifacts" -f name="$NAME" \
   --jq '[.artifacts[] | select(.expired == false)][0] | "\(.id) \(.size_in_bytes)"') \
   || no "elenco degli artefatti non riuscito"
 id="${artifact%% *}"; size="${artifact##* }"
