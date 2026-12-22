@@ -18,7 +18,10 @@ PAIRS = (
        for level in ("critico", "alto", "medio", "basso")]
     + [
         (fg, bg, NON_TEXT)
-        for fg in ("focus", "border-control", "chart-up", "chart-down")
+        for fg in (
+            "focus", "border-control", "chart-up", "chart-down",
+            *(f"level-{level}-fill" for level in ("critico", "alto", "medio", "basso")),
+        )
         for bg in BACKGROUNDS
     ]
 )  # fmt: skip

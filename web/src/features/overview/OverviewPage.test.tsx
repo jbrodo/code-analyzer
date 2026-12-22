@@ -102,3 +102,29 @@ test("listHref lascia fuori i predefiniti", () => {
   expect(listHref({})).toBe("/finding");
   expect(listHref({ level: ["alto"] })).toBe("/finding?level=alto");
 });
+
+test("sotto ogni nome una barra ripartisce i livelli, lunga quanto il totale rispetto alla riga più grande", async () => {
+  mount({
+    overview: () =>
+      Promise.resolve(
+        overview({
+          totals: counts(2, 1, 3),
+          repositories: [
+            { repository: repository({ id: uuid(1), name: "acme/pay" }), counts: counts(2, 1, 1) },
+            { repository: repository({ id: uuid(2), name: "acme/web" }), counts: counts(0, 0, 2) },
+            { repository: repository({ id: uuid(3), name: "acme/new", current_scan: null }), counts: null },
+          ],
+        }),
+      ),
+  });
+  const pay = (await screen.findByRole("rowheader", { name: /acme\/pay/ })).querySelector(".level-track");
+  expect(pay?.getAttribute("aria-hidden")).toBe("true");
+  const bar = pay?.querySelector<HTMLElement>(".level-bar");
+  expect(bar?.style.width).toBe("100%");
+  expect([...(bar?.children ?? [])].map((s) => [s.getAttribute("data-level"), (s as HTMLElement).style.flexGrow])).toEqual([
+    ["critico", "2"], ["alto", "1"], ["medio", "1"],
+  ]);
+  const web = screen.getByRole("rowheader", { name: /acme\/web/ }).querySelector<HTMLElement>(".level-bar");
+  expect(web?.style.width).toBe("50%");
+  expect(screen.getByRole("rowheader", { name: /acme\/new/ }).querySelector(".level-track")).toBeNull();
+});
