@@ -81,6 +81,31 @@ export function LevelCells({
   );
 }
 
+/**
+ * La ripartizione per livello di una riga, lunga quanto il suo totale rispetto alla riga più grande.
+ * Ripete i numeri della riga, quindi i lettori di schermo la saltano.
+ */
+export function LevelBar({ counts, max }: { counts: Counts; max: number }) {
+  if (counts.total === 0 || max === 0) return null;
+  const none = counts.total - LEVELS.reduce((sum, level) => sum + counts.by_level[level], 0);
+  return (
+    <span className="level-track" aria-hidden="true">
+      <span className="level-bar" style={{ width: `${((counts.total / max) * 100).toFixed(1)}%` }}>
+        {LEVELS.map((level) =>
+          counts.by_level[level] > 0 ? (
+            <span key={level} data-level={level} style={{ flexGrow: counts.by_level[level] }} />
+          ) : null,
+        )}
+        {none > 0 && <span data-level="senza_livello" style={{ flexGrow: none }} />}
+      </span>
+    </span>
+  );
+}
+
+function largest(rows: readonly { readonly counts: Counts | null }[]): number {
+  return Math.max(0, ...rows.map((row) => row.counts?.total ?? 0));
+}
+
 export function CountsHead({ first }: { first: string }) {
   return (
     <thead>
@@ -106,6 +131,7 @@ export function Dashes() {
 }
 
 function RepositoryTable({ data }: { data: Overview }) {
+  const max = largest(data.repositories);
   return (
     <section aria-labelledby="by-repository" className="overview-section">
       <h2 id="by-repository">Per repository</h2>
@@ -127,6 +153,7 @@ function RepositoryTable({ data }: { data: Overview }) {
                         <Link to={`/r/${repository.id}/scans/${scan.id}`} className="tag-warn">Parziale</Link>
                       </span>
                     ) : null}
+                    {counts !== null && <LevelBar counts={counts} max={max} />}
                   </th>
                   {counts === null ? (
                     <Dashes />
@@ -153,6 +180,7 @@ function RepositoryTable({ data }: { data: Overview }) {
 }
 
 function CategoryTable({ data }: { data: Overview }) {
+  const max = largest(data.categories);
   return (
     <section aria-labelledby="by-category" className="overview-section">
       <h2 id="by-category">Per categoria</h2>
@@ -163,7 +191,10 @@ function CategoryTable({ data }: { data: Overview }) {
           <tbody>
             {data.categories.map(({ category, counts }) => (
               <tr key={category}>
-                <th scope="row">{CATEGORY_LABEL[category]}</th>
+                <th scope="row">
+                  {CATEGORY_LABEL[category]}
+                  <LevelBar counts={counts} max={max} />
+                </th>
                 <LevelCells counts={counts} filter={{ category: [category] }} name={`categoria ${CATEGORY_LABEL[category]}`} />
               </tr>
             ))}

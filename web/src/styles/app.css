@@ -1164,6 +1164,30 @@ table.findings th[scope="row"] {
 .count-zero {
   color: var(--color-text-muted);
 }
+/* la ripartizione per livello sotto il nome della riga: segmenti separati da 2px di superficie */
+.level-track {
+  display: block;
+  max-width: 20rem;
+  margin-top: var(--space-1);
+}
+.level-bar {
+  display: flex;
+  gap: 2px;
+  height: 0.5rem;
+  min-width: 0.5rem;
+}
+.level-bar > span {
+  min-width: 3px;
+  border-radius: 2px;
+}
+.level-bar > [data-level="critico"] { background: var(--color-level-critico-fill); }
+.level-bar > [data-level="alto"] { background: var(--color-level-alto-fill); }
+.level-bar > [data-level="medio"] { background: var(--color-level-medio-fill); }
+.level-bar > [data-level="basso"] { background: var(--color-level-basso-fill); }
+.level-bar > [data-level="senza_livello"] { border: var(--border-width) solid var(--color-border-control); }
+@media (forced-colors: active) {
+  .level-bar > span { background: CanvasText; }
+}
 /* solo critico e alto hanno uno sfondo nelle tabelle (doc/ux/fase-2.md §7) */
 .counts td[data-level="critico"] .count-link {
   background: var(--color-level-critico-bg);

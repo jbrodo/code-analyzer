@@ -178,7 +178,7 @@ Domande aperte per D2-15:
 
 ## 7. MVP: ingresso, panoramica e andamento (2026-12-20)
 
-Stato: perimetro deciso dall'utente il 2026-12-20. Realizzati il 2026-12-21: ingresso, scelta del profilo di sviluppo, panoramica senza andamento, lista di tutti i repository e navigazione laterale. Il riepilogo di un repository è arrivato il 2026-12-21, l'andamento il 2026-12-22, con i colori `chart-up` e `chart-down` per entrati e chiusi. In "Da correggere per primi" manca ancora il primo passo di correzione, che la lista non restituisce. Dati e regole dei conteggi sono in ADR-0029, emendamento. Dove questa sezione differisce dalle precedenti, prevale per le pagine nuove.
+Stato: perimetro deciso dall'utente il 2026-12-20. Realizzati il 2026-12-21: ingresso, scelta del profilo di sviluppo, panoramica senza andamento, lista di tutti i repository e navigazione laterale. Il riepilogo di un repository è arrivato il 2026-12-21, l'andamento il 2026-12-22, con i colori `chart-up` e `chart-down` per entrati e chiusi; lo stesso giorno le barre per livello nelle tabelle, e dati di prova con dodici settimane di storia (`deploy/compose/seed_dev.py`). In "Da correggere per primi" manca ancora il primo passo di correzione, che la lista non restituisce. Dati e regole dei conteggi sono in ADR-0029, emendamento. Dove questa sezione differisce dalle precedenti, prevale per le pagine nuove.
 
 ### Pagine
 
@@ -198,7 +198,7 @@ Stato: perimetro deciso dall'utente il 2026-12-20. Realizzati il 2026-12-21: ing
 1. **Titolo con il dato che conta:** "8 finding critici in 3 repository". Sotto, il totale degli aperti e i nuovi, e che i livelli sono provvisori. Senza critici il titolo usa il livello più alto presente.
 2. **Da correggere per primi:** i primi cinque nell'ordine della lista, ciascuno con livello, titolo, repository e percorso, `Nuovo`, primo passo di correzione se c'è. Ogni riga apre il dettaglio.
 3. **Andamento:** una frase dice se gli aperti migliorano o peggiorano e che cosa fanno i critici, anche quando vanno in direzioni opposte. Poi: una linea per livello; nuovi, rientrati e chiusi per settimana; variazione per repository; da quanto sono aperti i finding di oggi. Scelta tra 4 e 12 settimane.
-4. **Per repository** e **per categoria:** tabelle con un numero per livello.
+4. **Per repository** e **per categoria:** tabelle con un numero per livello. Sotto ogni nome, una barra divide la riga per livello ed è lunga quanto il suo totale rispetto alla riga più grande. La barra ripete i numeri della riga, che restano il dato per i lettori di schermo; i colori pieni dei livelli (`level-*-fill`) superano 3:1 sullo sfondo, e i segmenti sono separati da uno spazio.
 
 Regole:
 

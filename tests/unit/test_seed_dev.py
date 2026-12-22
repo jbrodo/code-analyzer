@@ -1,7 +1,7 @@
 """I-05, U-05: lo script dei dati di prova costruisce report validi, senza rete."""
 
 import importlib.util
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from ca_core.models.scan_report import ScanReport
@@ -45,3 +45,36 @@ def test_the_script_only_talks_to_loopback() -> None:
     assert seed.loopback("http://127.0.0.1:8000/") == "http://127.0.0.1:8000"
     with pytest.raises(SystemExit):
         seed.loopback("https://ca.example.org")
+
+
+def test_the_plan_gives_three_repositories_twelve_weeks_of_history() -> None:
+    uploads = seed.plan(NOW)
+    assert [u.started for u in uploads] == sorted(u.started for u in uploads)
+    assert {u.repository for u in uploads} == set(seed.REPOSITORIES)
+    first = {r: min(u.started for u in uploads if u.repository == r) for r in seed.REPOSITORIES}
+    assert NOW - first["acme/shop"] >= timedelta(weeks=12)
+    assert timedelta(weeks=4) < NOW - first["acme/web"] < timedelta(weeks=12)
+    for upload in uploads:
+        report = ScanReport.model_validate_json(upload.data)
+        assert report.started_at == upload.started
+        assert report.repository.name == upload.repository.split("/")[1]
+
+
+def test_shop_improves_and_payments_gets_worse() -> None:
+    def sizes(repository: str) -> list[int]:
+        return [
+            len(ScanReport.model_validate_json(u.data).findings)
+            for u in seed.plan(NOW)
+            if u.repository == repository and u.ref == "refs/heads/main"
+        ]
+
+    shop, payments = sizes("acme/shop"), sizes("acme/payments")
+    assert shop[0] > shop[-1] and payments[0] < payments[-1]
+    last = [u for u in seed.plan(NOW) if u.repository == "acme/shop"][-1]
+    assert ScanReport.model_validate_json(last.data).status.value == "partial"
+
+
+def test_repositories_do_not_share_fingerprints() -> None:
+    shop, web = seed.build(NOW), seed.build(NOW, "web")
+    assert not {f.fingerprint for f in shop.values()} & {f.fingerprint for f in web.values()}
+    assert shop["sql"].fingerprint == seed.fingerprint("sql")
