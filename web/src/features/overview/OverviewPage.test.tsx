@@ -5,7 +5,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { ApiError } from "@/api/client";
 import type { Client } from "@/api/client";
 import { parseFilters, toQuery } from "@/features/findings/filters";
-import { counts, item, overview, page, repository, scan, uuid } from "@/fixtures";
+import { counts, item, overview, page, repository, scan, trend, uuid } from "@/fixtures";
 import { renderInSession } from "@/test-utils";
 import { OverviewPage, listHref } from "./OverviewPage";
 
@@ -14,6 +14,7 @@ afterEach(cleanup);
 function mount(over: Partial<Record<keyof Client, unknown>> = {}) {
   const client = {
     overview: vi.fn(() => Promise.resolve(overview())),
+    trend: vi.fn(() => Promise.resolve(trend())),
     listAllFindings: vi.fn(() => Promise.resolve({ ...page([item(1, { level: "critico", new: true, repository_name: "acme/pay", path: "api/hook.py", start_line: 3 })]), total: 9 })),
     ...over,
   };

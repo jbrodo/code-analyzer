@@ -148,6 +148,8 @@ export function createClient(options: ClientOptions) {
     repositoryOverview: (repository: string, signal?: AbortSignal) =>
       json<Ok<"getRepositoryOverview">>("GET", `/v1/repositories/${id(repository)}/overview`, { signal }),
     overview: (signal?: AbortSignal) => json<Ok<"getOverview">>("GET", "/v1/overview", { signal }),
+    trend: (weeks: 4 | 12, signal?: AbortSignal) =>
+      json<Ok<"getTrend">>("GET", "/v1/trend", { query: { weeks }, signal }),
     getFinding: (finding: string, signal?: AbortSignal) =>
       json<Ok<"getFinding">>("GET", `/v1/findings/${id(finding)}`, { signal }),
     patchFinding: (finding: string, body: PatchBody) =>

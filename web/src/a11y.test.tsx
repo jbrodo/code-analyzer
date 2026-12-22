@@ -15,10 +15,11 @@ import { FindingPanel } from "@/features/finding/FindingPanel";
 import { FindingsPage } from "@/features/findings/FindingsPage";
 import { OverviewPage } from "@/features/overview/OverviewPage";
 import { RepositoryOverviewPage } from "@/features/overview/RepositoryOverviewPage";
+import { TrendSection } from "@/features/overview/TrendSection";
 import { Welcome } from "@/features/welcome/Welcome";
 import { ScanPage } from "@/features/scans/ScanPage";
 import { ScansPage } from "@/features/scans/ScansPage";
-import { REPO, counts, detail, item, overview, page, repository, repositoryOverview, scan, scanDetail, uuid } from "@/fixtures";
+import { REPO, counts, detail, item, overview, page, repository, repositoryOverview, scan, scanDetail, trend, uuid } from "@/fixtures";
 import { Shell } from "@/layout/Shell";
 import { renderInSession } from "@/test-utils";
 
@@ -39,6 +40,7 @@ function client(over: Partial<Record<keyof Client, unknown>> = {}): Partial<Clie
     getFinding: vi.fn(() => Promise.resolve(detail({ exceptions, events: [{ at: "2026-11-17T12:00:00Z", actor: "ada", action: "set-status", from_state: "aperto", to_state: "in_corso", reason: "preso" }] }))),
     listScans: vi.fn(() => Promise.resolve({ items: [scan(1), scan(2, { kind: "pr", pull_request: 4, status: "partial" })], next_cursor: null })),
     getScan: vi.fn(() => Promise.resolve(scanDetail())),
+    trend: vi.fn(() => Promise.resolve(trend())),
     patchFinding: vi.fn(() => Promise.resolve(detail())),
     me: vi.fn(() => Promise.resolve(approver)),
     ...over,
@@ -74,6 +76,9 @@ const states: [string, () => void, () => Promise<unknown>][] = [
   ["scansione: parziale con plugin e avvisi", () => renderInSession(<Routes><Route path="/r/:repository/scans/:scan" element={<ScanPage />} /></Routes>, client({ getScan: () => Promise.resolve(scanDetail({}, { status: "partial" })) }), `/r/${REPO}/scans/${uuid(1)}`), () => screen.findByText("Scansione parziale.")],
   ["scansione: PR con baseline", () => renderInSession(<Routes><Route path="/r/:repository/scans/:scan" element={<ScanPage />} /></Routes>, client({ getScan: () => Promise.resolve(scanDetail({ baseline: { status: "valid", source: "ci-artifact", new: 2, existing: 3, not_evaluated: 0, resolved: [] } }, { kind: "pr", pull_request: 4 })) }), `/r/${REPO}/scans/${uuid(1)}`), () => screen.findByRole("heading", { name: "Rispetto al branch base" })],
   ["panoramica: con finding", () => renderInSession(<OverviewPage />, client({ overview: () => Promise.resolve(overview()), listAllFindings: () => Promise.resolve(page([item(1, { level: "critico", new: true, repository_name: "acme/pay" })])) })), () => screen.findByRole("link", { name: "Problema 1" })],
+  ["andamento: con dati", () => renderInSession(<TrendSection />, client()), () => screen.findByRole("img", { name: /^Critico/ })],
+  ["andamento: senza confronto", () => renderInSession(<TrendSection />, client({ trend: () => Promise.resolve(trend({ points: [], changes: [], age: [], repositories: [] })) })), () => screen.findByText(/Serve almeno/)],
+  ["andamento: errore", () => renderInSession(<TrendSection />, client({ trend: () => Promise.reject(new ApiError(500, "internal-error", null)) })), () => screen.findByRole("alert")],
   ["panoramica: caricamento", () => renderInSession(<OverviewPage />, client({ overview: () => forever() })), () => screen.findByRole("heading", { name: "Panoramica" })],
   ["panoramica: nessun repository", () => renderInSession(<OverviewPage />, client({ overview: () => Promise.resolve(overview({ totals: counts(), repositories: [] })) })), () => screen.findByText("Nessun repository.")],
   ["panoramica: nessun finding, una parziale", () => renderInSession(<OverviewPage />, client({ overview: () => Promise.resolve(overview({ totals: counts(), repositories: [{ repository: repository({ current_scan: scan(1, { status: "partial" }) }), counts: counts() }] })) })), () => screen.findByText(/Zero finding da una scansione parziale/)],

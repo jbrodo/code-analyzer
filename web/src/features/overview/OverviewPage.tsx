@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router";
 
-import type { ApiError, Schemas } from "@/api/client";
+import type { Schemas } from "@/api/client";
 import { useClient } from "@/auth/session";
 import { LevelBadge } from "@/components/LevelBadge";
 import { DEFAULT_STATUS, parseFilters, toParams } from "@/features/findings/filters";
@@ -9,6 +9,10 @@ import type { Filters } from "@/features/findings/filters";
 import { CATEGORY_LABEL, LEVELS, LEVEL_LABEL, dateTime, location, middleTruncate } from "@/lib/format";
 import type { Level } from "@/lib/format";
 import { useResource } from "@/lib/useResource";
+import { ErrorBlock, plural } from "./shared";
+import { TrendSection } from "./TrendSection";
+
+export { ErrorBlock, plural };
 
 type Counts = Schemas["Counts"];
 type Overview = Schemas["Overview"];
@@ -27,7 +31,6 @@ export function listHref(patch: Partial<Filters>, base = "/finding"): string {
   return params.size > 0 ? `${base}?${params.toString()}` : base;
 }
 
-export const plural = (n: number, one: string, many: string) => `${String(n)} ${n === 1 ? one : many}`;
 
 /** Un numero: un collegamento alla lista filtrata se è maggiore di zero, testo se è zero. */
 export function Count({ value, href, label }: { value: number; href: string; label: string }) {
@@ -55,18 +58,6 @@ function inRepositories(data: Overview) {
     const where = data.repositories.filter((r) => (r.counts?.by_level[level] ?? 0) > 0).length;
     return where > 0 ? ` in ${plural(where, "repository", "repository")}` : "";
   };
-}
-
-export function ErrorBlock({ error, retry, what }: { error: ApiError; retry: () => void; what: string }) {
-  return (
-    <div role="alert" className="state-text">
-      <h2>{what}: richiesta non riuscita</h2>
-      <p className="muted">
-        Codice: <code>{error.code}</code>
-      </p>
-      <button type="button" className="button" onClick={retry}>Riprova</button>
-    </div>
-  );
 }
 
 export function LevelCells({
@@ -323,6 +314,7 @@ export function OverviewPage() {
     <main id="contenuto" className="overview">
       <Summary data={data} />
       {data.totals.total > 0 && <FixFirst />}
+      <TrendSection />
       <RepositoryTable data={data} />
       <CategoryTable data={data} />
     </main>
