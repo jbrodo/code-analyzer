@@ -204,7 +204,10 @@ def test_run_cli_rejects_unknown_commands_and_missing_variables(
 
 
 def _fake_gh(fake_bin: Path, tmp_path: Path, answers: dict[str, str]) -> None:
-    """`gh api <percorso>`: risponde con il file che corrisponde alla parte finale del percorso."""
+    """`gh api <percorso>`: risponde con il file che corrisponde alla parte finale del percorso.
+
+    Come il `gh` vero, campi `-f` senza `-X GET` fanno una POST, a cui gli elenchi rispondono 404.
+    """
     table = tmp_path / "gh-answers.json"
     table.write_text(json.dumps(answers))
     gh = fake_bin / "gh"
@@ -213,7 +216,19 @@ def _fake_gh(fake_bin: Path, tmp_path: Path, answers: dict[str, str]) -> None:
         "python3 -I - \"$@\" <<'PY'\n"
         "import json, sys, pathlib\n"
         f"answers = json.load(open({str(table)!r}))\n"
-        "path = sys.argv[2]\n"
+        "args = sys.argv[2:]\n"
+        "method, fields, rest, i = None, False, [], 0\n"
+        "while i < len(args):\n"
+        "    if args[i] in ('-X', '--method'):\n"
+        "        method, i = args[i + 1], i + 2\n"
+        "    elif args[i] in ('-f', '-F', '--field', '--raw-field', '--jq', '-q'):\n"
+        "        fields = fields or args[i] not in ('--jq', '-q')\n"
+        "        i += 2\n"
+        "    else:\n"
+        "        rest.append(args[i]); i += 1\n"
+        "if (method or ('POST' if fields else 'GET')) != 'GET':\n"
+        "    sys.exit(1)\n"
+        "path = rest[0]\n"
         "for key, value in answers.items():\n"
         "    if key in path:\n"
         "        if value.startswith('@'):\n"
