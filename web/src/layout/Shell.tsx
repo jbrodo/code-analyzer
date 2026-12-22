@@ -1,17 +1,33 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { Link, Route, Routes, useLocation, useMatch, useNavigate } from "react-router";
 
 import type { Schemas } from "@/api/client";
 import { useClient } from "@/auth/session";
-import { FindingPanel } from "@/features/finding/FindingPanel";
 import { FindingsPage } from "@/features/findings/FindingsPage";
 import { OverviewPage } from "@/features/overview/OverviewPage";
-import { RepositoryOverviewPage } from "@/features/overview/RepositoryOverviewPage";
-import { ScanPage } from "@/features/scans/ScanPage";
-import { ScansPage } from "@/features/scans/ScansPage";
 import { age } from "@/lib/format";
 import { MeContext } from "./me";
 import { useResource } from "@/lib/useResource";
+
+/* La panoramica e la lista arrivano con la prima pagina; il resto si carica quando serve. */
+const FindingPanel = lazy(() => import("@/features/finding/FindingPanel").then((m) => ({ default: m.FindingPanel })));
+const RepositoryOverviewPage = lazy(() =>
+  import("@/features/overview/RepositoryOverviewPage").then((m) => ({ default: m.RepositoryOverviewPage })),
+);
+const ScansPage = lazy(() => import("@/features/scans/ScansPage").then((m) => ({ default: m.ScansPage })));
+const ScanPage = lazy(() => import("@/features/scans/ScanPage").then((m) => ({ default: m.ScanPage })));
+
+function PageLoading() {
+  return (
+    <main id="contenuto" className="page" aria-busy="true">
+      <div className="skeleton-block" aria-hidden="true" />
+    </main>
+  );
+}
+
+function PanelLoading() {
+  return <aside className="panel" aria-busy="true" aria-label="Dettaglio del finding" />;
+}
 
 function RepositorySelect({ current }: { current: string | null }) {
   const client = useClient();
@@ -124,14 +140,14 @@ export function Shell() {
       <Routes>
         <Route path="/" element={<OverviewPage />} />
         <Route path="/finding" element={<FindingsPage />}>
-          <Route path="f/:finding" element={<FindingPanel />} />
+          <Route path="f/:finding" element={<Suspense fallback={<PanelLoading />}><FindingPanel /></Suspense>} />
         </Route>
         <Route path="/r/:repository" element={<FindingsPage />}>
-          <Route path="f/:finding" element={<FindingPanel />} />
+          <Route path="f/:finding" element={<Suspense fallback={<PanelLoading />}><FindingPanel /></Suspense>} />
         </Route>
-        <Route path="/r/:repository/panoramica" element={<RepositoryOverviewPage />} />
-        <Route path="/r/:repository/scans" element={<ScansPage />} />
-        <Route path="/r/:repository/scans/:scan" element={<ScanPage />} />
+        <Route path="/r/:repository/panoramica" element={<Suspense fallback={<PageLoading />}><RepositoryOverviewPage /></Suspense>} />
+        <Route path="/r/:repository/scans" element={<Suspense fallback={<PageLoading />}><ScansPage /></Suspense>} />
+        <Route path="/r/:repository/scans/:scan" element={<Suspense fallback={<PageLoading />}><ScanPage /></Suspense>} />
         <Route
           path="*"
           element={

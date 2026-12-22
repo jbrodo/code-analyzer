@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { Link } from "react-router";
 
 import type { Schemas } from "@/api/client";
@@ -10,9 +10,11 @@ import { CATEGORY_LABEL, LEVELS, LEVEL_LABEL, dateTime, location, middleTruncate
 import type { Level } from "@/lib/format";
 import { useResource } from "@/lib/useResource";
 import { ErrorBlock, plural } from "./shared";
-import { TrendSection } from "./TrendSection";
 
 export { ErrorBlock, plural };
+
+/* L'andamento ha i suoi grafici e la sua chiamata: si carica a parte, dopo il resto della pagina. */
+const TrendSection = lazy(() => import("./TrendSection").then((m) => ({ default: m.TrendSection })));
 
 type Counts = Schemas["Counts"];
 type Overview = Schemas["Overview"];
@@ -345,7 +347,9 @@ export function OverviewPage() {
     <main id="contenuto" className="overview">
       <Summary data={data} />
       {data.totals.total > 0 && <FixFirst />}
-      <TrendSection />
+      <Suspense fallback={<div className="skeleton-block" aria-hidden="true" />}>
+        <TrendSection />
+      </Suspense>
       <RepositoryTable data={data} />
       <CategoryTable data={data} />
     </main>

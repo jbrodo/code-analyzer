@@ -70,7 +70,7 @@ Ogni componente elenca struttura, stati e i criteri di `doc/ux/accessibilita.md`
 - Intestazione ordinabile: pulsante con il nome della colonna e il verso.
 - In fondo: pulsante "Carica altri" e conteggio "50 di 312".
 - Caricamento: righe segnaposto della stessa altezza. Vuoto ed errore: testo al posto del corpo della tabella, con l'azione di rimedio.
-- Regione scorrevole in orizzontale sotto la larghezza minima, raggiungibile da tastiera; con il fuoco sulla regione, frecce, `j`, `k`, `Home` portano alla prima riga, `End` all'ultima, `/` alla ricerca. Criteri: L1..L5, L8, L9, L12, L13, G8.
+- Regione scorrevole in orizzontale sotto la larghezza minima, raggiungibile da tastiera; sotto i 30rem di regione ogni riga diventa una scheda (G8); con il fuoco sulla regione, frecce, `j`, `k`, `Home` portano alla prima riga, `End` all'ultima, `/` alla ricerca. Criteri: L1..L5, L8, L9, L12, L13, G8.
 - Sotto i 48rem di larghezza o i 32rem di altezza (zoom 200% compreso) la barra superiore non è fissa: scorre via.
 - Nelle azioni del pannello c'è un solo pulsante in `accent`, `Prendi in carico`.
 

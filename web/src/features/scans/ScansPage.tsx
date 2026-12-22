@@ -99,12 +99,12 @@ export function ScansPage() {
                 ))}
               {items.map((scan) => (
                 <tr key={scan.id}>
-                  <td><Link to={`/r/${repository}/scans/${scan.id}`}>{scanKind(scan)}</Link></td>
-                  <td className="mono">{scan.ref ?? "—"}</td>
-                  <td className="mono">{scan.commit.slice(0, 7)}</td>
-                  <td><Ago value={scan.started_at} now={now} /></td>
-                  <td>{seconds(scan.duration_seconds)}</td>
-                  <td>{scanStatus(scan)}</td>
+                  <td className="col-kind"><Link to={`/r/${repository}/scans/${scan.id}`}>{scanKind(scan)}</Link></td>
+                  <td className="mono" data-label="Ref">{scan.ref ?? "—"}</td>
+                  <td className="mono" data-label="Commit">{scan.commit.slice(0, 7)}</td>
+                  <td data-label="Inizio"><Ago value={scan.started_at} now={now} /></td>
+                  <td data-label="Durata">{seconds(scan.duration_seconds)}</td>
+                  <td className="col-scan-status">{scanStatus(scan)}</td>
                 </tr>
               ))}
             </tbody>

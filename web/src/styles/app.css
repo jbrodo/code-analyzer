@@ -361,17 +361,68 @@ th[aria-sort="ascending"] .sort::after {
   font-weight: var(--font-weight-medium);
   text-decoration: none;
 }
-/* Finestre strette (zoom compreso): livello e `Problema` riempiono la prima vista; le altre colonne
-   si raggiungono scorrendo la tabella nella sua regione (G8). */
+/* Finestre strette (zoom compreso): ogni riga diventa una scheda, senza scorrimento laterale.
+   Livello, novità e stato in alto, poi titolo e regola, poi repository e posizione. L'intestazione
+   resta come riga di pulsanti di ordinamento; le colonne senza ordinamento spariscono, perché la
+   scheda dice già che cosa è ogni dato. Prima rilevazione e assegnatario, senza un'etichetta qui,
+   restano nel pannello di dettaglio. */
 @container (max-width: 30rem) {
   table.findings:not(.scans, .plugins) {
-    min-width: calc(100cqi + 23rem);
+    min-width: 0;
+    table-layout: auto;
   }
-  table.findings:not(.scans, .plugins) .col-level {
-    width: 7.25rem;
+  table.findings:not(.scans, .plugins) thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-4);
+    padding-inline: var(--space-3);
+    background: var(--color-bg-subtle);
+    border-bottom: var(--border-width) solid var(--color-border);
   }
-  table.findings:not(.scans, .plugins) :is(td, th).col-level {
-    padding-inline: var(--space-2);
+  table.findings:not(.scans, .plugins) thead th {
+    display: none;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  table.findings:not(.scans, .plugins) thead th[aria-sort] {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  table.findings:not(.scans, .plugins) tbody tr:not(.row-skeleton) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3);
+    border-bottom: var(--border-width) solid var(--color-border);
+  }
+  table.findings:not(.scans, .plugins) tbody td {
+    display: block;
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+  table.findings:not(.scans, .plugins) tbody td:empty,
+  table.findings:not(.scans, .plugins) tbody td:is(.col-seen, .col-owner) {
+    display: none;
+  }
+  table.findings:not(.scans, .plugins) td.col-level { order: 0; }
+  table.findings:not(.scans, .plugins) td.col-new { order: 1; }
+  table.findings:not(.scans, .plugins) td.col-status { order: 2; margin-left: auto; }
+  table.findings:not(.scans, .plugins) td.col-problem {
+    order: 3;
+    flex-basis: 100%;
+    padding-block: 0;
+  }
+  table.findings:not(.scans, .plugins) td.col-repository { order: 4; }
+  table.findings:not(.scans, .plugins) td.col-path {
+    order: 5;
+    flex: 1 1 12rem;
+    font-size: var(--font-size-sm);
   }
   .row-link {
     -webkit-line-clamp: 3;
@@ -652,8 +703,9 @@ table.factors .evidence dt {
   .findings-page[data-panel="open"] {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* D7: sotto i 768 px il pannello sostituisce la lista */
-  .findings-page[data-panel="open"] .list-column {
+  /* D7: sotto i 768 px il pannello sostituisce la lista. Il titolo della pagina resta, e con lui
+     il `main`: chi usa i punti di riferimento arriva lì, e il pannello segue subito. */
+  .findings-page[data-panel="open"] .list-column > :not(.page-title) {
     display: none;
   }
   .panel {
@@ -831,6 +883,47 @@ table.findings.plugins {
 td.wrap {
   white-space: normal;
 }
+/* Le scansioni in una regione stretta: una scheda per riga, con le etichette davanti ai valori.
+   Le etichette ripetono le intestazioni, quindi i lettori di schermo le saltano. */
+@container (max-width: 30rem) {
+  table.findings.scans {
+    min-width: 0;
+  }
+  table.findings.scans thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  table.findings.scans tbody tr:not(.row-skeleton) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3);
+    border-bottom: var(--border-width) solid var(--color-border);
+  }
+  table.findings.scans tbody td {
+    display: block;
+    height: auto;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  table.findings.scans td.col-kind {
+    font-weight: var(--font-weight-semibold);
+  }
+  table.findings.scans td.col-scan-status {
+    justify-self: end;
+  }
+  table.findings.scans td[data-label] {
+    grid-column: 1 / -1;
+  }
+  table.findings.scans td[data-label]::before {
+    content: attr(data-label) ": ";
+    content: attr(data-label) ": " / "";
+    color: var(--color-text-muted);
+    font-family: var(--font-family-sans);
+  }
+}
 table.findings th[scope="row"] {
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
@@ -972,6 +1065,8 @@ table.findings th[scope="row"] {
   margin: auto 0;
 }
 .welcome-copy h1 {
+  overflow-wrap: break-word;
+  hyphens: auto;
   margin: 0;
   font-size: clamp(1.75rem, 4vw, 2.375rem);
   font-weight: var(--font-weight-semibold);
@@ -1000,6 +1095,7 @@ table.findings th[scope="row"] {
   background: var(--color-accent);
 }
 .example-card {
+  overflow-wrap: anywhere; /* percorso e titolo vanno a capo anche con il testo al 200% */
   width: 100%;
   max-width: 37.5rem;
   box-sizing: border-box;
@@ -1013,6 +1109,7 @@ table.findings th[scope="row"] {
 }
 .example-head {
   display: flex;
+  flex-wrap: wrap; /* con il testo al 200% il badge e "Esempio" non stanno su una riga */
   justify-content: space-between;
   gap: var(--space-3);
 }
@@ -1138,6 +1235,16 @@ table.findings th[scope="row"] {
 .counts th[scope="row"] {
   padding-left: 0;
   overflow-wrap: anywhere;
+}
+/* nome del repository e tag della scansione, uno sopra l'altro: almeno 24 px ciascuno (WCAG 2.5.8) */
+.counts th[scope="row"] > a,
+.counts .sub > .tag-warn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+}
+.counts .sub > .tag-warn {
+  margin-top: var(--space-1);
 }
 .counts .num {
   width: 5.5rem;

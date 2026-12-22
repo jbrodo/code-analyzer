@@ -95,6 +95,13 @@ body {
 
 a {
   color: var(--color-accent);
+  text-underline-offset: 0.18em;
+}
+
+/* Il reset toglie la sottolineatura a tutti i link: nel testo corrente il colore da solo non basta
+   (WCAG 1.4.1). Liste, tabelle e navigazione restano senza, con il loro stile. */
+:where(p, dd, figcaption, .sub) a:not([class]) {
+  text-decoration-line: underline;
 }
 
 .topbar {
