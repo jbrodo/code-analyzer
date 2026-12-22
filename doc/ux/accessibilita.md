@@ -14,8 +14,8 @@ Ogni criterio dice cosa deve essere vero e come si verifica: **A** con un test a
 | G4 | L'ordine del fuoco segue l'ordine visivo: barra superiore, filtri, tabella, pannello | 2.4.3 | M |
 | G5 | Il fuoco è sempre visibile, con un indicatore di almeno 2 px e contrasto 3:1 rispetto allo sfondo, e non è coperto da elementi fissi (barra superiore, azioni fisse del pannello) | 2.4.7, 2.4.11, 1.4.11 | A per il contrasto, M per la copertura |
 | G6 | Contrasto del testo almeno 4,5:1; 3:1 per testo grande, bordi dei campi e icone che portano significato. Vale per tema chiaro e scuro | 1.4.3, 1.4.11 | A |
-| G7 | Nessuna informazione affidata al solo colore: livello, stato, novità ed esito dei plugin hanno sempre una parola | 1.4.1 | A: il nome accessibile contiene la parola; M sul resto |
-| G8 | La pagina regge lo zoom al 200% e una larghezza di 320 px senza scorrimento orizzontale, salvo la tabella dei finding, che scorre dentro la propria regione | 1.4.4, 1.4.10 | M |
+| G7 | Nessuna informazione affidata al solo colore: livello, stato, novità ed esito dei plugin hanno sempre una parola. I link dentro il testo corrente sono sottolineati (il reset del CSS toglie la sottolineatura a tutti: `base.css` la rimette nei paragrafi) | 1.4.1 | A: il nome accessibile contiene la parola; axe `link-in-text-block`; M sul resto |
+| G8 | La pagina regge lo zoom al 200% e una larghezza di 320 px senza scorrimento orizzontale. Nelle regioni strette (sotto i 30rem) le righe dei finding e delle scansioni diventano schede: l'intestazione dei finding resta come riga di pulsanti di ordinamento, le celle delle scansioni portano l'etichetta della colonna | 1.4.4, 1.4.10 | M |
 | G9 | Spaziatura del testo modificabile dall'utente senza perdita di contenuto | 1.4.12 | M |
 | G10 | Bersagli dei controlli di almeno 24 per 24 px, o con spazio equivalente attorno | 2.5.8 | A |
 | G11 | Nessun limite di tempo sulle azioni. Alla scadenza della sessione si torna all'accesso e poi alla stessa vista, con i dati del dialogo aperto conservati | 2.2.1 | M |
@@ -55,7 +55,7 @@ La tabella è una tabella di dati con righe selezionabili, non una griglia modif
 | D4 | Fattori G, P, E, C e punteggi delle due varianti sono in una tabella o in un elenco di definizioni, mai solo in un grafico; ogni valore ha la sua etichetta per esteso | 1.1.1, 1.3.1 | A |
 | D5 | Il registro delle modifiche è un elenco ordinato con data in formato leggibile e in `time` | 1.3.1 | A |
 | D6 | Le azioni disattivate per ruolo restano raggiungibili da tastiera e dichiarano il motivo nel nome o nella descrizione accessibile | 4.1.2, 3.3.2 | A |
-| D7 | Sotto i 768 px il pannello sostituisce la lista e ha un controllo "Torna alla lista" come primo elemento | 1.4.10, 2.4.3 | M |
+| D7 | Sotto i 768 px il pannello sostituisce la lista e ha un controllo "Torna alla lista" come primo elemento. Della lista resta il titolo, con il `main`: la pagina ha sempre un `h1` e il punto di riferimento principale | 1.4.10, 2.4.3, 1.3.1 | M; axe `landmark-one-main`, `page-has-heading-one` |
 
 ## 4. Dialoghi di triage ed eccezione
 

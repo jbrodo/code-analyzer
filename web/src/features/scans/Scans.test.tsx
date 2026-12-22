@@ -145,3 +145,12 @@ test.each([
     expect(within(section).getByRole("link", { name })).toBeDefined();
   }
 });
+
+test("ogni cella senza titolo proprio porta l'etichetta della colonna, per la scheda nelle finestre strette", async () => {
+  mountList({ listScans: vi.fn(() => Promise.resolve({ items: [scan(1)], next_cursor: null })) });
+  const commit = await screen.findByText(scan(1).commit.slice(0, 7));
+  const row = commit.closest("tr");
+  if (row === null) throw new Error("riga non trovata");
+  const labels = within(row).getAllByRole("cell").map((cell) => cell.getAttribute("data-label"));
+  expect(labels).toEqual([null, "Ref", "Commit", "Inizio", "Durata", null]);
+});
