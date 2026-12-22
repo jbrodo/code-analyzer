@@ -6,7 +6,7 @@ import { useClient } from "@/auth/session";
 import { LEVELS, LEVEL_LABEL } from "@/lib/format";
 import type { Level } from "@/lib/format";
 import { useResource } from "@/lib/useResource";
-import { ErrorBlock, plural } from "./OverviewPage";
+import { ErrorBlock, plural } from "./shared";
 
 type Trend = Schemas["Trend"];
 type Point = Schemas["TrendPoint"];
