@@ -590,7 +590,8 @@ def patch_finding(
             )
         if exception.revoked_at is not None:
             raise ApiProblem(409, ProblemCode.STATE_CONFLICT, detail="già revocata")
-        exception.revoked_at = now
+        # l'ora del database, come `created_at` e gli eventi: l'andamento li confronta (ADR-0029)
+        exception.revoked_at = func.now()
         session.add(
             FindingEvent(
                 finding_id=row.id,

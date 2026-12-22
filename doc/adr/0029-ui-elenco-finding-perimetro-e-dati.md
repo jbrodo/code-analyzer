@@ -117,7 +117,7 @@ Restano fuori: un voto o punteggio unico per repository, il grafo, la gestione d
 
 Nulla di quanto segue è ancora realizzato. I contratti entrano in `schemas/openapi.json` con il codice (ADR-0017).
 
-*Stato al 2026-12-20:* realizzati la correzione della scansione parziale (ADR-0018, emendamento), `GET /findings` e `GET /overview`, con i filtri `rule` e `path`. Il limite dei repository elencati è `CA_API_OVERVIEW_MAX_REPOSITORIES`, predefinito 500. Il 2026-12-21 sono arrivate le pagine di ingresso e panoramica e la lista `/finding`. Poi il riepilogo di un repository (`GET /repositories/{id}/overview`, limite `CA_API_OVERVIEW_MAX_ITEMS`, predefinito 10). Manca l'andamento.
+*Stato al 2026-12-20:* realizzati la correzione della scansione parziale (ADR-0018, emendamento), `GET /findings` e `GET /overview`, con i filtri `rule` e `path`. Il limite dei repository elencati è `CA_API_OVERVIEW_MAX_REPOSITORIES`, predefinito 500. Il 2026-12-21 sono arrivate le pagine di ingresso e panoramica e la lista `/finding`. Poi il riepilogo di un repository (`GET /repositories/{id}/overview`, limite `CA_API_OVERVIEW_MAX_ITEMS`, predefinito 10). Il 2026-12-22 l'API dell'andamento, `GET /trend`: le scelte sono sotto, in "Andamento: come è realizzato". Mancano i grafici dell'andamento nella panoramica.
 
 ### Prerequisito: la scansione parziale
 
@@ -187,6 +187,23 @@ I dati esistono già: occorrenze per scansione, `first_seen` e registro degli ev
 3. **Si confrontano solo gli stessi repository.** Chi non ha una scansione all'inizio del periodo resta fuori dal confronto ed è nominato. Se non ne resta nessuno, la UI dice che serve un'altra scansione.
 4. **"Migliora" e "peggiora" riguardano il numero di finding aperti**, per livello, mai un giudizio unico: un totale in calo può nascondere più critici. L'eventuale soglia sotto cui si dice "stabile" sta in configurazione.
 5. **Un cambio di misura non è un miglioramento.** Uno strumento aggiunto, tolto o fallito, o una configurazione diversa dei livelli, muove i numeri senza che il codice cambi: il punto va segnalato. Oggi gli strumenti di una scansione stanno nel report archiviato e non in una colonna: la PR dell'andamento decide se registrarli all'ingestione.
+
+### Andamento: come è realizzato
+
+*2026-12-22.* La prova chiesta sopra è un test d'integrazione: dopo ogni passo di una sequenza (scansioni complete e parziali, una arrivata fuori ordine, triage, un'eccezione creata, revocata e scaduta, una dichiarata dal repository) si fotografa la lista degli aperti; la ricostruzione a ciascun istante dà la stessa lista, con gli stessi livelli. La ricostruzione:
+
+- la scansione corrente a un istante è l'ultima `full` del branch principale arrivata entro quell'istante e diventata corrente al suo arrivo, come fa l'ingestione;
+- i finding non risolti vengono dalle scansioni diventate correnti dall'ultima `complete` fino a quella corrente: una completa risolve ciò che non contiene, quindi prima di lei non resta niente di aperto. Livello dall'ultima di queste occorrenze;
+- stato di triage dall'ultimo evento `set-status`, `resolved` o `reopened`; `accettato` da un'eccezione valida a quell'istante, con le regole della lista.
+
+Decisioni prese nella PR:
+
+- **Strumenti registrati all'ingestione.** La colonna `scans.plugins` (revisione `t0002`) tiene nome ed esito di ogni plugin. Le scansioni ricevute prima restano senza: per loro un cambio di strumenti non si segnala. Il cambio della configurazione dei livelli viene da `scoring_config_version`, che c'era già.
+- **Punti:** lunedì alle 00:00 UTC per le settimane chiuse, poi adesso. L'ultimo punto è quindi la panoramica corrente dei repository confrontati.
+- **Un solo orologio.** Gli istanti confrontati sono del database: per questo `revoked_at` ora viene dal database, come `created_at` e gli eventi. Prima veniva dall'orologio dell'applicazione.
+- **"Stabile"** se la variazione non supera `CA_API_TREND_STABLE_PERCENT` (predefinito 5) per cento degli aperti all'inizio; da zero, solo se resta zero.
+- **Da quanto sono aperti:** fino a 7 giorni, da 8 a 30, da 31 a 90, oltre 90, in giorni interi dal `first_seen`, come nel prototipo; sugli aperti dell'ultimo punto.
+- **Calcolo alla lettura**, senza tabelle derivate. Sul volume di saleor (47.718 finding, una completa e una parziale): 550 ms per 4 settimane, 608 ms per 12.
 
 ### Ordine di realizzazione
 

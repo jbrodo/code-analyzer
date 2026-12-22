@@ -178,7 +178,7 @@ Domande aperte per D2-15:
 
 ## 7. MVP: ingresso, panoramica e andamento (2026-12-20)
 
-Stato: perimetro deciso dall'utente il 2026-12-20. Realizzati il 2026-12-21: ingresso, scelta del profilo di sviluppo, panoramica senza andamento, lista di tutti i repository e navigazione laterale. Il riepilogo di un repository è arrivato il 2026-12-21. Manca l'andamento; in "Da correggere per primi" manca il primo passo di correzione, che la lista non restituisce. Dati e regole dei conteggi sono in ADR-0029, emendamento. Dove questa sezione differisce dalle precedenti, prevale per le pagine nuove.
+Stato: perimetro deciso dall'utente il 2026-12-20. Realizzati il 2026-12-21: ingresso, scelta del profilo di sviluppo, panoramica senza andamento, lista di tutti i repository e navigazione laterale. Il riepilogo di un repository è arrivato il 2026-12-21, l'API dell'andamento il 2026-12-22. Mancano i grafici dell'andamento; in "Da correggere per primi" manca il primo passo di correzione, che la lista non restituisce. Dati e regole dei conteggi sono in ADR-0029, emendamento. Dove questa sezione differisce dalle precedenti, prevale per le pagine nuove.
 
 ### Pagine
 

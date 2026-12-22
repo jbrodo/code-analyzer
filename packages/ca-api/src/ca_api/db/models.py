@@ -142,6 +142,9 @@ class Scan(TenantBase):
     scoring_config_version: Mapped[str | None] = mapped_column(String(64))
     uploaded_by: Mapped[str] = mapped_column(String(300))
     artifact_keys: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    # nome ed esito di ogni plugin, dal report (ADR-0029, andamento); nullo per le scansioni
+    # ricevute prima della revisione t0002: lì un cambio di strumenti non si può riconoscere
+    plugins: Mapped[list[Any] | None] = mapped_column(JSONB)
     received_at: Mapped[datetime] = _now()
 
 

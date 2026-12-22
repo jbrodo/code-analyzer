@@ -1,6 +1,31 @@
 {
   "components": {
     "schemas": {
+      "AgeBucket": {
+        "additionalProperties": false,
+        "properties": {
+          "age": {
+            "description": "Giorni interi da quando il finding è stato visto la prima volta.",
+            "enum": [
+              "fino_a_7_giorni",
+              "da_8_a_30_giorni",
+              "da_31_a_90_giorni",
+              "oltre_90_giorni"
+            ],
+            "title": "Age",
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/OpenCounts"
+          }
+        },
+        "required": [
+          "age",
+          "counts"
+        ],
+        "title": "AgeBucket",
+        "type": "object"
+      },
       "Baseline": {
         "additionalProperties": false,
         "description": "Esito del confronto con la baseline (ADR-0025, §7). I conteggi quadrano con i finding.",
@@ -273,6 +298,15 @@
         ],
         "title": "CreateException",
         "type": "object"
+      },
+      "Direction": {
+        "enum": [
+          "migliora",
+          "peggiora",
+          "stabile"
+        ],
+        "title": "Direction",
+        "type": "string"
       },
       "Ecosystem": {
         "enum": [
@@ -1178,6 +1212,57 @@
         "title": "FindingPage",
         "type": "object"
       },
+      "Flows": {
+        "additionalProperties": false,
+        "description": "Movimenti tra il punto precedente e questo: `open` di questo punto è `open` del precedente\npiù `new` più `reentered` meno `closed`.",
+        "properties": {
+          "closed": {
+            "description": "La somma dei tre campi che seguono.",
+            "minimum": 0.0,
+            "title": "Closed",
+            "type": "integer"
+          },
+          "closed_accepted": {
+            "description": "Coperti da un'eccezione valida.",
+            "minimum": 0.0,
+            "title": "Closed Accepted",
+            "type": "integer"
+          },
+          "closed_false_positive": {
+            "minimum": 0.0,
+            "title": "Closed False Positive",
+            "type": "integer"
+          },
+          "closed_resolved": {
+            "description": "Assenti da una scansione completa.",
+            "minimum": 0.0,
+            "title": "Closed Resolved",
+            "type": "integer"
+          },
+          "new": {
+            "description": "Visti per la prima volta sul branch principale.",
+            "minimum": 0.0,
+            "title": "New",
+            "type": "integer"
+          },
+          "reentered": {
+            "description": "Di nuovo aperti: un `risolto` ricomparso, un'eccezione scaduta o revocata, un falso positivo riaperto. Non sono nuovi.",
+            "minimum": 0.0,
+            "title": "Reentered",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "new",
+          "reentered",
+          "closed",
+          "closed_resolved",
+          "closed_accepted",
+          "closed_false_positive"
+        ],
+        "title": "Flows",
+        "type": "object"
+      },
       "Gate": {
         "additionalProperties": false,
         "description": "Configurazione di gate effettiva. IPOTESI D-0009-A: `effective_mode` va tolto con essa.\n\n`block_on` e `warn_on` sono quelli di `.code-analyzer.yml`, non risolti: il valore\npredefinito e la precedenza di `--fail-on` stanno nel gate (ADR-0009), mai nel report.",
@@ -1436,6 +1521,50 @@
         "title": "Level",
         "type": "string"
       },
+      "LevelChange": {
+        "additionalProperties": false,
+        "properties": {
+          "change": {
+            "title": "Change",
+            "type": "integer"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/Direction",
+            "description": "Meno aperti è `migliora`. `stabile` se la variazione non supera `stable_percent` degli aperti all'inizio; da zero, solo se resta zero."
+          },
+          "end": {
+            "minimum": 0.0,
+            "title": "End",
+            "type": "integer"
+          },
+          "level": {
+            "enum": [
+              "totale",
+              "critico",
+              "alto",
+              "medio",
+              "basso",
+              "senza_livello"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "start": {
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "start",
+          "end",
+          "change",
+          "direction"
+        ],
+        "title": "LevelChange",
+        "type": "object"
+      },
       "LevelCounts": {
         "additionalProperties": false,
         "properties": {
@@ -1635,6 +1764,44 @@
         "title": "Me",
         "type": "object"
       },
+      "MeasureChange": {
+        "additionalProperties": false,
+        "description": "Un cambio di misura: muove i numeri senza che il codice cambi (ADR-0029, regola 5).",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/MeasureChangeKind"
+          },
+          "repository": {
+            "$ref": "#/components/schemas/RepositoryName"
+          },
+          "tools": {
+            "description": "I plugin coinvolti; vuoto per `configurazione_livelli`, o se non noti.",
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "title": "Tools",
+            "type": "array"
+          }
+        },
+        "required": [
+          "repository",
+          "kind",
+          "tools"
+        ],
+        "title": "MeasureChange",
+        "type": "object"
+      },
+      "MeasureChangeKind": {
+        "enum": [
+          "strumento_aggiunto",
+          "strumento_tolto",
+          "strumento_fallito",
+          "configurazione_livelli"
+        ],
+        "title": "MeasureChangeKind",
+        "type": "string"
+      },
       "Metrics": {
         "additionalProperties": false,
         "description": "Calcolate dall'host sul grafo (G-04, G-08). Solo archi interni al repository.",
@@ -1794,6 +1961,26 @@
           "commit"
         ],
         "title": "Occurrence",
+        "type": "object"
+      },
+      "OpenCounts": {
+        "additionalProperties": false,
+        "description": "Finding aperti e in corso, come stato effettivo, a un istante.",
+        "properties": {
+          "by_level": {
+            "$ref": "#/components/schemas/LevelCounts"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "by_level"
+        ],
+        "title": "OpenCounts",
         "type": "object"
       },
       "Outcome": {
@@ -2198,6 +2385,27 @@
         "title": "ReportStatus",
         "type": "string"
       },
+      "RepositoryChange": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "$ref": "#/components/schemas/OpenCounts"
+          },
+          "repository": {
+            "$ref": "#/components/schemas/RepositoryName"
+          },
+          "start": {
+            "$ref": "#/components/schemas/OpenCounts"
+          }
+        },
+        "required": [
+          "repository",
+          "start",
+          "end"
+        ],
+        "title": "RepositoryChange",
+        "type": "object"
+      },
       "RepositoryCounts": {
         "additionalProperties": false,
         "properties": {
@@ -2221,6 +2429,27 @@
           "counts"
         ],
         "title": "RepositoryCounts",
+        "type": "object"
+      },
+      "RepositoryName": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 500,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "RepositoryName",
         "type": "object"
       },
       "RepositoryOverview": {
@@ -3030,6 +3259,141 @@
         ],
         "title": "Status",
         "type": "string"
+      },
+      "Trend": {
+        "additionalProperties": false,
+        "examples": [
+          {
+            "age": [],
+            "changes": [],
+            "excluded": [],
+            "excluded_truncated": false,
+            "points": [],
+            "repositories": [],
+            "repositories_truncated": false,
+            "stable_percent": 5,
+            "weeks": 4
+          }
+        ],
+        "properties": {
+          "age": {
+            "description": "Da quanto sono aperti i finding dell'ultimo punto; la somma è il suo totale.",
+            "items": {
+              "$ref": "#/components/schemas/AgeBucket"
+            },
+            "title": "Age",
+            "type": "array"
+          },
+          "changes": {
+            "description": "Primo punto contro ultimo: il totale, poi un elemento per livello.",
+            "items": {
+              "$ref": "#/components/schemas/LevelChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "excluded": {
+            "description": "Con una scansione corrente oggi, ma nessuna all'inizio: fuori dal confronto.",
+            "items": {
+              "$ref": "#/components/schemas/RepositoryName"
+            },
+            "title": "Excluded",
+            "type": "array"
+          },
+          "excluded_truncated": {
+            "title": "Excluded Truncated",
+            "type": "boolean"
+          },
+          "points": {
+            "description": "`weeks` + 1 punti, dal più vecchio, sui soli repository di `repositories`. Vuoto se nessun repository aveva una scansione all'inizio del periodo.",
+            "items": {
+              "$ref": "#/components/schemas/TrendPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "repositories": {
+            "description": "I repository confrontati: avevano una scansione corrente all'inizio del periodo. Dal maggior aumento di aperti, poi per nome.",
+            "items": {
+              "$ref": "#/components/schemas/RepositoryChange"
+            },
+            "title": "Repositories",
+            "type": "array"
+          },
+          "repositories_truncated": {
+            "description": "Vero se superano il limite di configurazione; i punti restano completi.",
+            "title": "Repositories Truncated",
+            "type": "boolean"
+          },
+          "stable_percent": {
+            "description": "Dalla configurazione del server.",
+            "minimum": 0.0,
+            "title": "Stable Percent",
+            "type": "integer"
+          },
+          "weeks": {
+            "enum": [
+              4,
+              12
+            ],
+            "title": "Weeks",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weeks",
+          "stable_percent",
+          "points",
+          "changes",
+          "repositories",
+          "repositories_truncated",
+          "excluded",
+          "excluded_truncated",
+          "age"
+        ],
+        "title": "Trend",
+        "type": "object"
+      },
+      "TrendPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "Fine della settimana, lunedì alle 00:00 UTC; l'ultimo punto è adesso.",
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "flows": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Flows"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nullo per il primo punto."
+          },
+          "measure_changes": {
+            "description": "Cambi di misura dopo il punto precedente, fino a questo.",
+            "items": {
+              "$ref": "#/components/schemas/MeasureChange"
+            },
+            "title": "Measure Changes",
+            "type": "array"
+          },
+          "open": {
+            "$ref": "#/components/schemas/OpenCounts"
+          }
+        },
+        "required": [
+          "at",
+          "open",
+          "flows",
+          "measure_changes"
+        ],
+        "title": "TrendPoint",
+        "type": "object"
       },
       "Unresolved": {
         "additionalProperties": false,
@@ -5177,6 +5541,99 @@
         ],
         "summary": "Contesto del servizio del repository del token (ADR-0028)",
         "x-required-roles": "P: solo il proprio repository"
+      }
+    },
+    "/v1/trend": {
+      "get": {
+        "description": "Lo stato a fine di ogni settimana, ricostruito da scansioni, eventi ed eccezioni, sui repository che avevano una scansione all'inizio del periodo. Movimenti e cambi di misura tra un punto e il successivo (ADR-0029, emendamento del 2026-12-20).",
+        "operationId": "getTrend",
+        "parameters": [
+          {
+            "description": "Periodo in settimane: 4 o 12.",
+            "in": "query",
+            "name": "weeks",
+            "required": false,
+            "schema": {
+              "default": 12,
+              "description": "Periodo in settimane: 4 o 12.",
+              "enum": [
+                4,
+                12
+              ],
+              "title": "Weeks",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trend"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Token mancante o non valido."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Azione non permessa dal ruolo o dall'identità."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Risorsa inesistente, o di un altro tenant (l'esistenza non si rivela)."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Richiesta non valida."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Errore interno, senza traccia né messaggio interno."
+          }
+        },
+        "security": [
+          {
+            "oidc": []
+          }
+        ],
+        "summary": "Andamento settimanale dei finding aperti",
+        "x-required-roles": "lettore, triage, approvatore, amministratore"
       }
     }
   }

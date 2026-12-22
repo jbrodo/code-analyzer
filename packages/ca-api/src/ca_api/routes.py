@@ -15,7 +15,7 @@ from uuid import UUID
 from fastapi import APIRouter, Body, File, Path, Query, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
-from ca_api import findings, overview, reads
+from ca_api import findings, overview, reads, trend
 from ca_api.access import session_for
 from ca_api.auth.authorize import (
     Admin,
@@ -41,8 +41,9 @@ from ca_api.models import (
     ScanPage,
     ScanRef,
     SortKey,
+    Trend,
 )
-from ca_api.problem import PROBLEM_MEDIA_TYPE, ApiProblem, Problem, ProblemCode
+from ca_api.problem import PROBLEM_MEDIA_TYPE, ApiProblem, Problem, ProblemCode, ProblemError
 from ca_core.models.finding import Category, Level, Status
 from ca_core.models.graph import Graph
 from ca_core.models.service_context_file import ServiceContextFile
@@ -433,6 +434,42 @@ def get_repository_overview(request: Request, identity: Reader, id: ID) -> Repos
             reads.get_repository(session, id),
             today=request.app.state.clock.now().date(),
             max_items=request.app.state.settings.overview_max_items,
+        )
+
+
+@router.get(
+    "/trend",
+    operation_id="getTrend",
+    response_model=Trend,
+    summary="Andamento settimanale dei finding aperti",
+    description=(
+        "Lo stato a fine di ogni settimana, ricostruito da scansioni, eventi ed eccezioni, sui "
+        "repository che avevano una scansione all'inizio del periodo. Movimenti e cambi di misura "
+        "tra un punto e il successivo (ADR-0029, emendamento del 2026-12-20)."
+    ),
+    openapi_extra=roles(READ),
+)
+def get_trend(
+    request: Request,
+    identity: Reader,
+    weeks: Annotated[
+        int, Query(description="Periodo in settimane: 4 o 12.", json_schema_extra={"enum": [4, 12]})
+    ] = 12,
+) -> Trend:
+    if weeks not in (4, 12):
+        raise ApiProblem(
+            422,
+            ProblemCode.VALIDATION_FAILED,
+            errors=[ProblemError(pointer="/query/weeks", message="4 o 12")],
+        )
+    settings = request.app.state.settings
+    with session_for(request, identity) as session:
+        return trend.trend(
+            session,
+            now=request.app.state.clock.now(),
+            weeks=weeks,
+            stable_percent=settings.trend_stable_percent,
+            max_repositories=settings.overview_max_repositories,
         )
 
 

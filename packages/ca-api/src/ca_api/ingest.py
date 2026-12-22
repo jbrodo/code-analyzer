@@ -482,6 +482,7 @@ def ingest(
                     else None,
                     uploaded_by=identity.actor,
                     artifact_keys=keys,
+                    plugins=[{"name": p.name, "outcome": p.outcome.value} for p in report.plugins],
                 )
                 session.add(scan)
                 session.flush()
