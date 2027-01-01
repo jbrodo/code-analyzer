@@ -125,32 +125,8 @@ exceptions:
     reason: "Falso positivo: tests/unit/test_semgrep_plugin.py cita la licenza senza dichiararla. Asserzione sul testo degli avvisi (riga 406)"
     expires: 2027-05-09
     approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:f64935e9020d0320f949cff2ae1807785e323a725d588d85c792efe677ca2aa8"
-    reason: "Testo della licenza del prodotto, scelta dall'utente il 2026-11-09 (GPL-3.0-only)."
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:37702b4c664627db904b72d0215e5210cf05afe720534dce16a437dc202c602e"
-    reason: "Codice del progetto, senza citazioni di GPL: scancode gli attribuisce la licenza del progetto dopo l'aggiunta di LICENSE."
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:34ad11f35998a0d4d0a21b9a85a5d355b5431239e3a9133bf4d929c59cb37fd7"
-    reason: "Finding comparso solo con l'aggiunta di LICENSE, file invariato: licenza del progetto attribuita da scancode."
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:3a69785665770a9e542bae7dcda86fb16a571d23c6b90ac8eeeef0077457f78c"
-    reason: "Finding comparso solo con l'aggiunta di LICENSE, file invariato: licenza del progetto attribuita da scancode."
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:dcbc2e54ada6869387b6bd6c1f18861a3f05341ccfd7886456769b47c4db7776"
-    reason: "Finding comparso solo con l'aggiunta di LICENSE, file invariato: licenza del progetto attribuita da scancode."
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
   - fingerprint: "sha256:667700ee9555f29cd47c43f1fd6e971e5629ee74999a32ad3dd14afec3adcb26"
     reason: "Rischio residuo accettato, non falso positivo: deploy/docker/LICENSES-SBOM.md registra la licenza LGPL del motore semgrep. Approvazione di D-0015 del 2026-11-10 (doc/verifiche/gate-1.md)"
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:598f9caa0662863f332253f30976ef5f08f2fb2b29f020e37ad949ac4d05f1e2"
-    reason: "Rischio residuo accettato, non falso positivo: pacchetto Debian git (GPL-2.0-only) nell'immagine gitleaks. Approvazione di D-0015 del 2026-11-10 (doc/verifiche/gate-1.md)"
     expires: 2027-05-09
     approved_by: "Riccardo Roveda"
   - fingerprint: "sha256:5eac6fac3bbc3371dbd16836ca34dd1620ebb72e2e7779dbfe1d1dedbf0dcdbd"
@@ -161,61 +137,9 @@ exceptions:
     reason: "Rischio residuo accettato, non falso positivo: il Dockerfile di semgrep cita il testo LGPL-2.1 del motore installato. Approvazione di D-0015 del 2026-11-10 (doc/verifiche/gate-1.md)"
     expires: 2027-05-09
     approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:34b2cabe48f609a22174cb3e2969a5aac68baedb2687c1ffd23cb3b2e2b604e9"
-    reason: "Rischio residuo accettato, non falso positivo: semgrep 1.184.0 sotto LGPL-2.1 nell'immagine semgrep. Approvazione di D-0015 del 2026-11-10 (doc/verifiche/gate-1.md)"
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
   - fingerprint: "sha256:751669cbd33d79596c3763ea463028146c821c6d5b78a797efc3fe3a0bdbed80"
     reason: "Rischio residuo accettato, non falso positivo: testo LGPL-2.1 del motore semgrep incluso nell'immagine. Approvazione di D-0015 del 2026-11-10 (doc/verifiche/gate-1.md)"
     expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:55e48d8894a193962e6d41842e6d9c1ab4eb04e48d8ab80b39ffafecee180360"
-    reason: "Licenza del prodotto, scelta dall'utente il 2026-11-09 (GPL-3.0-only): dichiarazione in README.md"
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:d2d45d02efd5b03e1c80570f1caf75ea129274c697c5e0a484d903e970e58bee"
-    reason: "Licenza del prodotto, scelta dall'utente il 2026-11-09 (GPL-3.0-only): campo license di pyproject.toml"
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:ddc0f7e2c2a76b2e3f9ec3e46182ab7b2fae37005a5626fe0b0d4313ba36407c"
-    reason: "Licenza del prodotto, scelta dall'utente il 2026-11-09 (GPL-3.0-only): campo license di packages/ca-core/pyproject.toml"
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:19961bd0ee9094821061188f0168c9fda11522fc25d1090720a72c20a23d38fc"
-    reason: "Licenza del prodotto, scelta dall'utente il 2026-11-09 (GPL-3.0-only): campo license di packages/ca-plugins/pyproject.toml"
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:79ccd244bcc13e64ddc4573c7d8e02d98d9d595d2e47093d1ff4ffda8581ae36"
-    reason: "Licenza del prodotto, scelta dall'utente il 2026-11-09 (GPL-3.0-only): campo license di packages/ca-cli/pyproject.toml"
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:11c2d0bf5b821247d1d8506dd77f8fd4c5392f504caa808345adde278cdc2a3f"
-    reason: "Licenza del prodotto, scelta dall'utente il 2026-11-09 (GPL-3.0-only): campo license di packages/ca-integrations/pyproject.toml"
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:1bc76b92221b70363d2f37b8a36424955e26f405f1f6c0fc6eaebee574e7fc18"
-    reason: "Licenza del prodotto, scelta dall'utente il 2026-11-09 (GPL-3.0-only): campo license di packages/ca-graph/pyproject.toml"
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:f67fde721ce286969c2f2605492218541f67413943cbff7c8b9a0a783a8549af"
-    reason: "Licenza del prodotto, scelta dall'utente il 2026-11-09 (GPL-3.0-only): campo license di packages/ca-api/pyproject.toml"
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:76d3757e713a4bb4161dd35b7d13f8b3c66c937ca190be4605957847845a12d7"
-    reason: "Falso positivo: THIRD-PARTY-NOTICES.md del plugin checkov elenca i testi delle licenze delle dipendenze, rigenerato; stesso contenuto dei notices gia' accettati, fingerprint nuovo"
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:c2066cae5c591a782a88704e7fb5928a32f5c79280115a4c9ed2c3450bda97a6"
-    reason: "Falso positivo: THIRD-PARTY-NOTICES.md del plugin ruff elenca i testi delle licenze delle dipendenze, rigenerato; stesso contenuto dei notices gia' accettati, fingerprint nuovo"
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:e4e5b034770c3b76c9f37a92cbfd1f3cf46ce6157b693da9508e21f9b852eac5"
-    reason: "Falso positivo: THIRD-PARTY-NOTICES.md dell'immagine CLI elenca i testi delle licenze delle dipendenze, rigenerato; stesso contenuto dei notices gia' accettati, fingerprint nuovo"
-    expires: 2027-05-09
-    approved_by: "Riccardo Roveda"
-  - fingerprint: "sha256:09fea0877fa643faf3c1856cf894dbeb10a1276adafed60f1a224b27599ca633"
-    reason: "picomatch (CVE-2026-112366, ReDoS con estglob ripetuti): nessuna versione corretta, 4.0.7 e' l'ultima. Solo strumenti di build e di analisi (web/ e plugin eslint), mai in un percorso che riceva input non fidato. Da rivedere appena esce una versione corretta"
-    expires: 2027-02-18
     approved_by: "Riccardo Roveda"
   - fingerprint: "sha256:78ec5389e569f2417f5a57075db13998d0f241064bbfc73e6937a0ae7f4153f3"
     reason: "Rischio residuo accettato, non falso positivo: pacchetto Debian git (GPL-2.0-only) nell'immagine gitleaks, lo stesso componente gia' accettato con D-0015; impronta nuova perche' scancode attribuisce alle note anche la licenza del progetto, cambiata (ADR-0032). D-0015 era stata valutata con la licenza precedente: va rivalutata prima di distribuire immagini. Approvata il 2026-11-27"
@@ -223,5 +147,21 @@ exceptions:
     approved_by: "Riccardo Roveda"
   - fingerprint: "sha256:ca40f828337e5f0b615c28adeca3a2e55eac200b7b8f4362c9cf4b0ee38e65d1"
     reason: "Rischio residuo accettato, non falso positivo: semgrep 1.184.0 sotto LGPL-2.1 nell'immagine semgrep, lo stesso componente gia' accettato con D-0015; impronta nuova perche' scancode attribuisce alle note anche la licenza del progetto, cambiata (ADR-0032). D-0015 era stata valutata con la licenza precedente: va rivalutata prima di distribuire immagini. Approvata il 2026-11-27"
+    expires: 2027-05-09
+    approved_by: "Riccardo Roveda"
+  - fingerprint: "sha256:382277cbfcf3671c9943e37552c7f3fef428984d0a3f44c49b4ff2af4c4112c2"
+    reason: "Falso positivo: doc/verifiche/gate-1.md cita le licenze senza dichiararle. Verbale del Gate 1 con la policy e le licenze degli strumenti"
+    expires: 2027-05-09
+    approved_by: "Riccardo Roveda"
+  - fingerprint: "sha256:71e6737e6ce9848531930ffb1c280b7a00147697214a361ec467b8e182d0a975"
+    reason: "Falso positivo: doc/verifiche/scanner-fase-2.md cita le licenze senza dichiararle. Tabelle delle licenze degli strumenti esaminati"
+    expires: 2027-05-09
+    approved_by: "Riccardo Roveda"
+  - fingerprint: "sha256:59f75c81057bb411f8d4bcafc6d29e9aa076e2fda48368219bbd4c93d1e52fc8"
+    reason: "Falso positivo: packages/ca-core/src/ca_core/vendor_schemas/bom-1.6.schema.json cita le licenze senza dichiararle. Schema CycloneDX 1.6, testo originale con esempi di licenze"
+    expires: 2027-05-09
+    approved_by: "Riccardo Roveda"
+  - fingerprint: "sha256:5310a22f3249e1b9aa6a946e79ed27cf4ab0063f87dfc1bc0a00014ec67e1a29"
+    reason: "Falso positivo: packages/ca-core/src/ca_core/vendor_schemas/bom-1.7.schema.json cita le licenze senza dichiararle. Schema CycloneDX 1.7, testo originale con esempi di licenze"
     expires: 2027-05-09
     approved_by: "Riccardo Roveda"
