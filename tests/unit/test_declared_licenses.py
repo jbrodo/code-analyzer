@@ -71,3 +71,14 @@ def test_real_samples_yield_purl_and_license(sample: Path) -> None:
     assert ("lodash", "pkg:npm/lodash@4.17.15", "MIT") in [
         (i.name, i.purl, i.expression) for i in items
     ]
+
+
+def test_long_expression_is_never_truncated() -> None:
+    # Troncata perdeva la licenza vietata in coda e risultava conforme.
+    ids = ["Permessa-1.0"] * 20 + ["Vietata-1.0"]
+    entries = [{"license": {"id": i}} for i in ids]
+    joined = " AND ".join(ids)
+    items = declared_licenses(
+        doc({"name": "a", "licenses": entries}, {"name": "b", "licenses": [{"expression": joined}]})
+    )
+    assert [i.expression for i in items] == [joined, joined]

@@ -16,6 +16,7 @@ import yaml
 from jsonschema import Draft202012Validator
 
 from ca_core.models import PluginManifest
+from ca_core.models.plugin_sarif import MAX_LICENSE_EXPRESSION
 
 ROOT = Path(__file__).resolve().parents[2]
 SCANCODE = ROOT / "packages/ca-plugins/src/ca_plugins/builtin/scancode"
@@ -137,6 +138,19 @@ def test_adapt_makes_one_result_per_file_with_a_license_and_no_text() -> None:
     assert (first["ruleId"], first["message"]["text"]) == ("ca.license", adapter.MESSAGE)
     assert second["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] == "c.js"
     assert "SECRET-TEXT" not in json.dumps(out) and "snippet" not in json.dumps(out)
+
+
+def test_adapt_never_truncates_an_expression() -> None:
+    def adapted(spdx: str) -> str:
+        entry = {"type": "file", "path": "a", "detected_license_expression_spdx": spdx}
+        document = {"headers": [{"errors": []}], "files": [{**entry, "scan_errors": []}]}
+        raw = adapter.adapt(json.dumps(document).encode())
+        return json.loads(raw)["runs"][0]["results"][0]["properties"]["license_spdx"]
+
+    long = " AND ".join(["Permessa-1.0"] * 20 + ["Vietata-1.0"])
+    assert adapted(long) == long
+    assert adapter.MAX_EXPRESSION == MAX_LICENSE_EXPRESSION
+    assert adapted(" AND ".join(["Permessa-1.0"] * 1000)) == adapter.TOO_LONG
 
 
 def test_adapt_without_matches_has_no_region_and_output_is_sorted() -> None:

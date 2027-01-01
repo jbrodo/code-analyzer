@@ -27,12 +27,14 @@ from enum import IntEnum
 from ca_core import fingerprint as fp
 from ca_core.models.config import Licenses
 from ca_core.models.finding import Category, Finding, Level, LevelSource, Location
+from ca_core.models.plugin_sarif import MAX_LICENSE_EXPRESSION
 from ca_core.models.scan_report import Warning_
 from ca_core.normalize import LICENSE_RULE_ID, DeclaredLicense
 from ca_core.ports import Clock
 
 TOOL = "ca-core"
-MAX_EXPRESSION = 256
+MAX_EXPRESSION = MAX_LICENSE_EXPRESSION  # oltre: ignota, mai valutata su un pezzo
+_MAX_SHOWN = 256  # solo titolo e messaggio
 _MAX_DEPTH = 32
 _TOKEN = re.compile(r"\(|\)|[^\s()]+")
 _ID = re.compile(r"[A-Za-z0-9.-]+\+?")
@@ -272,7 +274,7 @@ def evaluate_licenses(
     now = clock.now()
     grouped: dict[str, list[_Observation]] = {}
     for obs in observations:
-        spdx = (obs.expression or "NOASSERTION")[:MAX_EXPRESSION]
+        spdx = obs.expression or "NOASSERTION"
         key = (
             fp.fingerprint_license_package(spdx=spdx, purl=obs.purl)
             if obs.purl
@@ -287,20 +289,21 @@ def evaluate_licenses(
         level = _level(verdict, licenses, levels)
         if level is None:
             continue
-        spdx = _printable((expression or "NOASSERTION")[:MAX_EXPRESSION])
+        spdx = _printable(expression or "NOASSERTION")
         # Righe: non entrano nel fingerprint (percorso e licenza), quindi non lo cambiano (K-20).
         starts = [o.start_line for o in group if o.start_line is not None]
         ends = [o.end_line for o in group if o.end_line is not None]
         start_line = min(starts) if starts else None
         end_line = max([start_line, *ends]) if start_line is not None else None
         subject = _printable(first.purl or first.path or "")
-        title = f"Licenza {spdx}"
+        shown = spdx if len(spdx) <= _MAX_SHOWN else spdx[:_MAX_SHOWN] + "…"
+        title = f"Licenza {shown}"
         if verdict is Verdict.UNKNOWN:
-            message = f"Licenza da verificare ({spdx}) per {subject}"
+            message = f"Licenza da verificare ({shown}) per {subject}"
         elif verdict is Verdict.FORBIDDEN:
-            message = f"Licenza vietata dalla policy ({spdx}) per {subject}"
+            message = f"Licenza vietata dalla policy ({shown}) per {subject}"
         else:
-            message = f"Licenza da approvare ({spdx}) per {subject}"
+            message = f"Licenza da approvare ({shown}) per {subject}"
         findings.append(
             Finding(
                 id=key,
