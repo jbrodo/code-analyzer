@@ -470,7 +470,6 @@ def health_finding(
 # --- K-06: licenze dichiarate da SBOM (ADR-0007, ADR-0013) -------------------------------------
 
 _LICENSE_REF_CHARS = re.compile(r"[^A-Za-z0-9.-]+")
-_MAX_LICENSE = 256
 
 
 _LOCATION_PROPERTY = re.compile(r"syft:location:\d+:path")
@@ -535,9 +534,9 @@ def declared_licenses(document: Mapping[str, Any]) -> list[DeclaredLicense]:
         if not isinstance(component, Mapping):
             continue
         terms = [t for e in component.get("licenses") or () if (t := _license_term(e))]
-        expression = " AND ".join(terms)[:_MAX_LICENSE] if terms else None
+        expression = " AND ".join(terms) if terms else None
         if len(terms) == 1 and terms[0].startswith("("):
-            expression = terms[0][1:-1][:_MAX_LICENSE]
+            expression = terms[0][1:-1]
         purl = component.get("purl")
         name = component.get("name")
         found.append(

@@ -82,3 +82,9 @@ Limite: la regione che scancode scrive copre tutte le corrispondenze del file, n
 ## Verifica per A-16 (2026-11-18)
 
 La riga nei finding di licenza su file (K-20) è nella sezione sopra e il fingerprint non cambia. Il motore resta puro in `ca_core/policy/licenses.py`. Un'osservazione dall'auto-analisi del 2026-11-18: scancode legge i nomi di licenza anche nella prosa dei documenti e li segnala come finding su file; per questo la documentazione del progetto descrive le licenze a parole, e le voci inevitabili si accettano con `exceptions` (ADR-0014).
+
+## Emendamento: espressioni lunghe (2027-01-01)
+
+Un'espressione oltre i 256 caratteri veniva troncata nell'adattatore di scancode, nell'estrazione da SBOM e nel motore. Il taglio poteva togliere proprio la licenza vietata e lasciare un'espressione valida e conforme: un falso negativo silenzioso.
+
+Decisione: l'espressione non si tronca mai. Il limite di `license_spdx` passa a 16384 caratteri (ADR-0007) e oltre il limite l'esito è "ignota", quindi da verificare. Il fingerprint usa l'espressione intera: cambia solo per i finding che prima erano troncati, e un'eccezione non copre una licenza aggiunta in coda. Titolo e messaggio ne mostrano i primi 256 caratteri.

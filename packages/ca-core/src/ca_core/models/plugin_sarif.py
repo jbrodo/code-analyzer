@@ -24,6 +24,9 @@ from pydantic import (
 from ca_core.models.finding import Category
 
 _SHORT = Annotated[str, Field(min_length=1, max_length=256)]
+# Un'espressione di licenza non si tronca mai: il taglio può togliere proprio la licenza vietata e
+# lasciare un'espressione valida e conforme (ADR-0013). Stesso valore nell'adattatore di scancode.
+MAX_LICENSE_EXPRESSION = 16384
 
 
 class Cvss(BaseModel):
@@ -85,8 +88,11 @@ class PluginSarifProperties(BaseModel):
     tool_severity: _SHORT | None = Field(
         default=None, description="Severità dichiarata dallo scanner, non normalizzata."
     )
-    license_spdx: _SHORT | None = Field(
-        default=None, description="Identificativo o espressione SPDX."
+    license_spdx: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=MAX_LICENSE_EXPRESSION,
+        description="Identificativo o espressione SPDX, mai troncata.",
     )
     purl: str | None = Field(default=None, pattern=r"^pkg:[a-z][a-z0-9.+-]*/\S+$", max_length=2048)
     taint: StrictBool | None = Field(

@@ -32,6 +32,10 @@ CGROUP_CPU_MAX = "/sys/fs/cgroup/cpu.max"
 FILE_TIMEOUT = 120  # secondi per file (come V-08)
 RULE_ID = "ca.license"
 MESSAGE = "Licenza rilevata da scancode"
+# Limite di `license_spdx` nel contratto. Un'espressione più lunga non si tronca: il taglio può
+# togliere la licenza vietata. Diventa un riferimento che la policy classifica ignoto.
+MAX_EXPRESSION = 16384
+TOO_LONG = "LicenseRef-code-analyzer-expression-too-long"
 EXIT_TOOL, EXIT_INVALID = 3, 5
 
 
@@ -111,7 +115,7 @@ def adapt(raw: bytes) -> bytes:
                 "level": "note",
                 "message": {"text": MESSAGE},
                 "locations": [{"physicalLocation": location}],
-                "properties": {"license_spdx": spdx[:256]},
+                "properties": {"license_spdx": spdx if len(spdx) <= MAX_EXPRESSION else TOO_LONG},
             }
         )
     results.sort(key=lambda r: r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"])

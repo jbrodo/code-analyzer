@@ -85,7 +85,7 @@ def test_parse_rejects_invalid(text: str) -> None:
 
 
 def test_parse_rejects_oversized_and_too_deep() -> None:
-    for text in ("(" * 40 + "MIT" + ")" * 40, "MIT OR " * 100 + "MIT"):
+    for text in ("(" * 40 + "MIT" + ")" * 40, "MIT OR " * 3000 + "MIT"):
         with pytest.raises(SpdxSyntaxError):
             parse_expression(text)
 
@@ -252,6 +252,28 @@ def test_components_without_purl_are_counted_in_a_warning() -> None:
 
     assert result.findings == []
     assert [w.code for w in result.warnings] == ["license-component-without-purl"]
+
+
+# Identificativi inventati: scancode legge anche questo file nell'auto-analisi.
+LONG = " AND ".join(["Permessa-1.0"] * 20 + [POLICY.forbidden[0]])
+
+
+def test_forbidden_license_at_the_end_of_a_long_expression_is_found() -> None:
+    # I primi 256 caratteri sono un'espressione valida e conforme: troncarla la faceva passare.
+    assert len(LONG) > 256 and verdict(LONG[:250].rpartition(" AND ")[0]) is Verdict.COMPLIANT
+    declared = DeclaredLicense("a", "pkg:npm/a@1", LONG)
+    result = run([declared], [file_detection("vendor/x.c", LONG, 1)])
+    assert [f.level for f in result.findings] == [Level.CRITICAL, Level.CRITICAL]
+    assert all(f.license_spdx == LONG and len(f.title) < 300 for f in result.findings)
+    other = run([], [file_detection("vendor/x.c", LONG + " AND Altra-1.0", 1)])
+    assert other.findings[0].fingerprint not in {f.fingerprint for f in result.findings}
+
+
+def test_expression_over_the_limit_is_unknown_never_compliant() -> None:
+    text = " AND ".join(["Permessa-1.0"] * 1000)
+    assert verdict(text) is Verdict.UNKNOWN
+    [found] = run([DeclaredLicense("a", "pkg:npm/a@1", text)]).findings
+    assert found.level is Level.MEDIUM
 
 
 def test_result_is_ordered_deterministic_and_input_order_independent() -> None:

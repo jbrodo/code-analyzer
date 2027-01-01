@@ -156,7 +156,7 @@
     "license_spdx": {
       "anyOf": [
         {
-          "maxLength": 256,
+          "maxLength": 16384,
           "minLength": 1,
           "type": "string"
         },
@@ -165,7 +165,7 @@
         }
       ],
       "default": null,
-      "description": "Identificativo o espressione SPDX.",
+      "description": "Identificativo o espressione SPDX, mai troncata.",
       "title": "License Spdx"
     },
     "metric": {
