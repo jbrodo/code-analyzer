@@ -17,6 +17,22 @@ paths:
     # e non si modificano a mano. Decisione dell'utente del 2026-12-20.
     - .agents/**
     - .claude/skills/**  # collegamenti alle skill di `.agents/`: senza, la scansione sarebbe parziale
+# Regole spente perche' danno solo rumore in questo repository (scelta dell'utente del 2027-01-01).
+plugins:
+  ruff:
+    disable_rules:
+      # F811 e F401: le prove importano le fixture di pytest. F821: annotazioni valutate in ritardo da
+      # Python 3.14. Tutte e tre restano attive nel ruff della CI (`pyproject.toml`).
+      - F811
+      - F401
+      - F821
+  hadolint:
+    disable_rules:
+      - DL3029  # `--platform` e' voluto: gli strumenti sono fissati per linux/amd64
+  checkov:
+    disable_rules:
+      - CKV_DOCKER_2  # HEALTHCHECK: i plugin sono processi brevi, il server lo ha in Compose
+      - CKV_DOCKER_4  # `ADD --checksum` scarica e verifica un file remoto: COPY non puo' farlo
 licenses:
   distributed_product: true
   forbidden:
